@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IVR 시나리오 설계</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Hidden scenario select — kept for internal API compatibility -->
+  <select id="scenarioSelect" style="display:none" onchange="loadScenario()">
+    <option value="">-- 시나리오 선택 --</option>
+  </select>
+
+  <!-- ── App Layout ─────────────────────────────────────────────────── -->
+  <div class="app-layout">
+
+    <!-- 사이드바 토글 버튼 (항상 보임) -->
+    <button class="sidebar-toggle-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" title="사이드바 접기/펼치기">‹</button>
+
+    <!-- ── Sidebar ─────────────────────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">📞</span>
+        <div class="brand-text">
+          <div class="brand-title">IVR 시나리오 문서 시스템</div>
+          <div class="brand-sub">Design System</div>
+        </div>
+      </div>
+
+      <div class="sidebar-search">
+        <span class="sidebar-search-icon">🔍</span>
+        <input type="text" id="sidebarSearch" placeholder="사이트 검색..."
+               oninput="filterSidebar(this.value)">
+      </div>
+
+      <div class="sidebar-nav-toolbar">
+        <button class="sidebar-expand-btn" onclick="sidebarExpandAll()" title="전체 펼치기">▾ 전체 펼치기</button>
+        <button class="sidebar-expand-btn" onclick="sidebarCollapseAll()" title="전체 접기">▸ 전체 접기</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-empty">시나리오를 불러오는 중...</div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-sidebar-site" onclick="showSiteModal()">＋ 새 사이트</button>
+        <button class="btn-sidebar-new" onclick="showNewScenarioModal()">+ 새 시나리오</button>
+        <button class="btn-sidebar-upload" onclick="showImportModal()">📤 업로드</button>
+        <button class="btn-sidebar-wav" onclick="showWavManager()">🎵 WAV 파일 관리</button>
+        <button class="btn-sidebar-group" onclick="showGroupManager()">📁 그룹 관리</button>
+      </div>
+    </aside>
+
+    <!-- ── Main Panel ──────────────────────────────────────────── -->
+    <div class="main-panel">
+
+      <!-- Presence Bar -->
+      <div class="presence-bar" id="presenceBar">
+        <div class="presence-users" id="presenceUsers"></div>
+        <div class="presence-right">
+          <span id="currentUserBadge" class="current-user-badge"></span>
+          <button class="btn btn-xs btn-outline" onclick="showHistoryModal()" id="btnHistory" style="display:none">📋 수정이력</button>
+          <button class="btn btn-xs btn-outline" id="btnUserMgmt" onclick="showUserMgmt()" style="display:none">👥 사용자 관리</button>
+          <button class="btn btn-xs btn-ghost" onclick="doLogout()">로그아웃</button>
+        </div>
+      </div>
+
+      <!-- Main Header -->
+      <div class="main-header" id="mainHeader">
+        <div class="main-header-left">
+          <span id="mainHeaderTitle" class="main-title">시나리오를 선택하세요</span>
+          <button class="title-edit-btn" onclick="editScenarioTitle()" title="이름 수정" id="btnEditTitle" style="display:none">✏️</button>
+          <button class="btn btn-xs btn-danger-outline" onclick="deleteCurrentScenario()" id="btnDeleteScenario" style="display:none">삭제</button>
+        </div>
+        <div class="main-header-actions" id="mainHeaderActions" style="display:none">
+          <button class="btn btn-sm btn-primary" onclick="addRow()" id="btnAddRow" disabled>+ 행 추가</button>
+          <button class="btn btn-sm btn-outline" onclick="openImportStepsModal()">↙ 단계 가져오기</button>
+          <button class="btn btn-sm btn-outline" onclick="exportExcel()">Excel 내보내기</button>
+          <button class="btn btn-sm btn-outline" onclick="exportCSV()">CSV 저장</button>
+          <button class="btn btn-sm btn-ghost" onclick="saveAll()" title="Ctrl+S">💾 저장</button>
+        </div>
+      </div>
+
+      <!-- Filter / Legend Bar -->
+      <div class="filter-bar">
+        <span class="filter-label">범례:</span>
+        <label class="legend-item legend-error"><input type="checkbox" disabled> 3회 오류 행</label>
+        <label class="legend-item legend-highlight"><input type="checkbox" disabled> 강조 행</label>
+        <label class="legend-item legend-common"><input type="checkbox" disabled> 공통 실패/FAQ</label>
+        <label class="legend-item legend-var"><input type="checkbox" disabled> 변수 저장</label>
+        <div class="filter-spacer"></div>
+        <button class="btn btn-xs btn-ghost" onclick="collapseAll()" title="전체 접기">▲ 접기</button>
+        <button class="btn btn-xs btn-ghost" onclick="expandAll()" title="전체 펼치기">▼ 펼치기</button>
+        <button class="btn btn-xs btn-ghost" onclick="undoAction()" title="Ctrl+Z">↩</button>
+        <button class="btn btn-xs btn-ghost" onclick="redoAction()" title="Ctrl+Y">↪</button>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="🔍 검색..." oninput="filterRows()">
+          <button class="btn btn-xs btn-ghost" onclick="clearSearch()">✕</button>
+        </div>
+        <span class="row-count" id="rowCount">0행</span>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrapper" id="tableWrapper">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📋</div>
+          <h3>시나리오를 선택하거나 새로 만들어주세요</h3>
+          <p>좌측 사이드바에서 시나리오를 선택하거나<br><strong>+ 새 시나리오</strong> 또는 <strong>📤 업로드</strong> 버튼을 이용하세요</p>
+        </div>
+        <table class="scenario-table" id="scenarioTable" style="display:none">
+          <colgroup>
+            <col class="col-step">
+            <col class="col-stepname">
+            <col class="col-condition">
+            <col class="col-ment">
+            <col class="col-input">
+            <col class="col-next">
+            <col class="col-var">
+            <col class="col-actions">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="col-step">단계</th>
+              <th class="col-stepname">기능/단계명</th>
+              <th class="col-condition">조건</th>
+              <th class="col-ment">TO-BE (멘트/API/함수)</th>
+              <th class="col-input">입력값</th>
+              <th class="col-next">다음 단계</th>
+              <th class="col-var">변수 저장</th>
+              <th class="col-actions">작업</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <span id="statusMsg">준비</span>
+        <span id="autoSaveStatus"></span>
+      </div>
+    </div><!-- /main-panel -->
+  </div><!-- /app-layout -->
+
+  <!-- ── Site Modal ─────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="siteModal" onclick="closeModal('siteModal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="siteModalTitle">새 사이트</h3>
+        <button class="btn-close" onclick="closeModal('siteModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>사이트 이름 <span class="required">*</span></label>
+          <input type="text" id="siteModalName" placeholder="예: KDB생명보험" class="form-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('siteModal')">취소</button>
+        <button class="btn btn-primary" id="siteModalSaveBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── New Scenario Modal ─────────────────────────────────────── -->
+  <div class="modal-overlay" id="newScenarioModal" onclick="closeModal('newScenarioModal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>새 시나리오 만들기</h3>
+        <button class="btn-close" onclick="closeModal('newScenarioModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>사이트</label>
+          <select id="newScenarioSite" class="form-input">
+            <option value="">미분류</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>그룹</label>
+          <select id="newScenarioGroup" class="form-input">
+            <option value="">(그룹 없음)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>시나리오 이름 <span class="required">*</span></label>
+          <input type="text" id="newScenarioName" placeholder="예: 001. 고객센터 (1877-7788)" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>설명</label>
+          <input type="text" id="newScenarioDesc" placeholder="간단한 설명 (선택)" class="form-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('newScenarioModal')">취소</button>
+        <button class="btn btn-primary" onclick="createScenario()">만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Excel Import Modal ─────────────────────────────────────── -->
+  <div class="modal-overlay" id="importModal" onclick="closeModal('importModal')">
+    <div class="modal modal-lg" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>📤 엑셀 업로드</h3>
+        <button class="btn-close" onclick="closeModal('importModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="drop-zone" id="dropZone"
+             ondragover="event.preventDefault(); this.classList.add('drag-active')"
+             ondragleave="this.classList.remove('drag-active')"
+             ondrop="handleFileDrop(event)">
+          <div class="drop-icon">📂</div>
+          <p class="drop-text">엑셀 파일을 여기에 드래그하거나</p>
+          <label class="btn btn-primary btn-sm drop-btn">
+            파일 선택
+            <input type="file" id="importFileInput" accept=".xlsx,.xls" style="display:none"
+                   onchange="handleFileSelect(event)">
+          </label>
+          <p class="drop-hint">.xlsx / .xls 형식 지원</p>
+        </div>
+
+        <div class="import-format-guide">
+          <div class="format-title">📋 지원 엑셀 형식</div>
+          <table class="format-table">
+            <tr>
+              <td colspan="7" class="format-title-cell">시나리오 이름 (첫 번째 행, 선택)</td>
+            </tr>
+            <tr class="format-header">
+              <td>단계</td><td>조건</td><td>TO-BE</td><td>입력값</td>
+              <td>다음 단계</td><td>변수저장</td><td>확인분요</td>
+            </tr>
+            <tr>
+              <td>0</td><td>변수세팅</td><td></td><td></td><td>0-1</td><td>변수명=값</td><td></td>
+            </tr>
+            <tr>
+              <td>0-1</td><td>DNIS분기</td><td></td><td></td><td>0-2</td><td></td><td></td>
+            </tr>
+            <tr class="format-sub">
+              <td>↳ (빈셀)</td><td>szDNIS = 67000</td><td></td><td></td><td>0-2</td><td>변수=값</td><td></td>
+            </tr>
+          </table>
+          <p class="format-note">※ 단계 열이 비어 있으면 위 단계의 하위 조건으로 자동 처리됩니다</p>
+        </div>
+
+        <div id="importPreview" style="display:none">
+          <div class="sheet-list-header">
+            <span id="previewInfo"></span>
+            <label class="check-label-sm">
+              <input type="checkbox" id="chkAllSheets" checked onchange="toggleAllSheets(this.checked)">
+              전체 선택
+            </label>
+          </div>
+          <div id="sheetList" class="sheet-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('importModal')">취소</button>
+        <button class="btn btn-primary" id="btnDoImport" disabled onclick="doImport()">가져오기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Condition Builder Popup ──────────────────────────────────── -->
+  <div class="cond-popup" id="condPopup">
+    <div class="cond-popup-hd">
+      <span class="cond-popup-title">🔧 조건 설정</span>
+      <button class="btn-close" onclick="closeCondBuilder()">✕</button>
+    </div>
+    <div class="cond-vars-section">
+      <span class="cond-vars-label">시나리오 변수</span>
+      <div class="cond-var-chips" id="condVarChips">
+        <span class="cond-no-vars">변수저장 열에 변수를 먼저 등록해주세요</span>
+      </div>
+    </div>
+    <div class="cond-builder-body" id="condBuilderRows"></div>
+    <button class="cond-add-row-btn" onclick="addCondBuilderRow()">+ 조건 추가</button>
+    <div class="cond-divider"><span>또는 직접 입력</span></div>
+    <div class="cond-raw-wrap">
+      <textarea id="condRawInput" class="cond-raw-input"
+        placeholder="예: result = 1 AND MENU != 2" rows="2"></textarea>
+      <div class="cond-raw-hint">연산자: = &nbsp; != &nbsp; &gt; &nbsp; &lt; &nbsp; &gt;= &nbsp; &lt;=</div>
+    </div>
+    <div class="cond-popup-ft">
+      <button class="btn btn-sm btn-outline" onclick="closeCondBuilder()">취소</button>
+      <button class="btn btn-sm btn-primary" onclick="applyCondBuilder()">✓ 적용</button>
+    </div>
+  </div>
+  <div class="cond-popup-backdrop" id="condPopupBackdrop" onclick="closeCondBuilder()"></div>
+
+  <!-- ── Context Menu ──────────────────────────────────────────────── -->
+  <div class="context-menu" id="contextMenu">
+    <div class="context-item" onclick="ctxAddSubTask()">↳ 하위 Task 추가</div>
+    <div class="context-item" onclick="ctxAddRowAfter()">+ 아래에 행 추가</div>
+    <div class="context-separator"></div>
+    <div class="context-item" onclick="ctxMoveUp()">↑ 위로 이동</div>
+    <div class="context-item" onclick="ctxMoveDown()">↓ 아래로 이동</div>
+    <div class="context-separator"></div>
+    <div class="context-item context-danger" onclick="ctxDeleteRow()">🗑 행 삭제</div>
+  </div>
+
+  <!-- ── Variable Edit Modal ─────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="varModal" onclick="closeModal('varModal')">
+    <div class="modal modal-var" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>변수저장 편집</h3>
+        <button class="btn-close" onclick="closeModal('varModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="var-kv-header">
+          <span class="var-kv-col-label">변수명 (Key)</span>
+          <span class="var-kv-col-label">값 (Value)</span>
+          <span class="var-kv-col-del"></span>
+        </div>
+        <div id="varKvList"></div>
+        <button class="btn-var-add" onclick="addVarRow()">+ 변수 추가</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('varModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveVarModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── WAV Manager Panel ──────────────────────────────────────────── -->
+  <div class="modal-overlay" id="wavManagerOverlay" onclick="hideWavManager()" style="display:none">
+    <div class="modal modal-xl" id="wavManagerModal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>🎵 WAV 파일 관리</h3>
+        <button class="btn-close" onclick="hideWavManager()">✕</button>
+      </div>
+      <div class="modal-body wav-manager-body">
+        <div class="wav-manager-toolbar">
+          <button class="btn btn-sm btn-primary" onclick="wavAddRow()">+ 파일 추가</button>
+          <label class="btn btn-sm btn-outline" style="cursor:pointer">
+            📤 엑셀 업로드
+            <input type="file" id="wavImportInput" accept=".xlsx,.xls" style="display:none" onchange="wavImportExcel(event)">
+          </label>
+          <a class="btn btn-sm btn-outline" href="/api/wav-files/sample-excel" download>⬇ 샘플 엑셀</a>
+          <button class="btn btn-sm btn-ghost" onclick="loadWavFiles()">↺ 새로고침</button>
+          <span class="wav-manager-count" id="wavCount">0개</span>
+        </div>
+        <div class="table-wrapper wav-table-wrap">
+          <table class="scenario-table wav-manager-table" id="wavTable">
+            <colgroup>
+              <col style="width:60px">
+              <col style="width:220px">
+              <col style="width:auto">
+              <col style="width:90px">
+              <col style="width:140px">
+              <col style="width:80px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>순서</th>
+                <th>파일명</th>
+                <th>멘트</th>
+                <th>버전</th>
+                <th>수정날짜</th>
+                <th>작업</th>
+              </tr>
+            </thead>
+            <tbody id="wavTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 그룹 관리 모달 -->
+  <div class="modal-overlay" id="groupManagerModal" onclick="closeGroupManager(event)">
+    <div class="modal group-mgr-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">📁 그룹 관리</h3>
+        <button class="modal-close" onclick="closeGroupManager()">&times;</button>
+      </div>
+      <div class="modal-body group-mgr-body">
+        <div class="group-mgr-left">
+          <div class="group-mgr-section-title">사이트 / 그룹</div>
+          <div id="groupMgrTree" class="group-mgr-tree"></div>
+          <div class="group-mgr-add-row">
+            <select id="groupMgrSiteSel" class="group-mgr-site-sel">
+              <option value="">미분류</option>
+            </select>
+            <input type="text" id="groupMgrNewName" class="group-mgr-input" placeholder="새 그룹명">
+            <button class="btn btn-sm btn-primary" onclick="groupMgrAddGroup()">추가</button>
+          </div>
+        </div>
+        <div class="group-mgr-right">
+          <div class="group-mgr-section-title" id="groupMgrRightTitle">그룹을 선택하면 시나리오를 이동할 수 있습니다</div>
+          <div id="groupMgrScenarios" class="group-mgr-scenarios">
+            <div class="group-mgr-empty">← 왼쪽에서 그룹을 선택하세요</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 시나리오 그룹 이동 모달 -->
+  <div class="modal-overlay" id="moveScenarioModal" onclick="closeMoveScenarioModal(event)">
+    <div class="modal move-scenario-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">시나리오 이동</h3>
+        <button class="modal-close" onclick="closeMoveScenarioModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="move-scenario-name" id="moveScenarioName"></p>
+        <div class="form-group" style="margin-top:14px">
+          <label>사이트</label>
+          <select id="moveScenarioSiteSel" class="form-input" onchange="onMoveSiteChange()">
+            <option value="">미분류</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>그룹</label>
+          <select id="moveScenarioGroupSel" class="form-input">
+            <option value="">(그룹 없음)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeMoveScenarioModal()">취소</button>
+        <button class="btn btn-primary" onclick="confirmMoveScenario()">이동</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사용자 관리 모달 -->
+  <div class="modal-overlay" id="userMgmtModal" onclick="closeUserMgmt(event)">
+    <div class="modal user-mgmt-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">👥 사용자 관리</h3>
+        <button class="modal-close" onclick="closeUserMgmt()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="user-mgmt-toolbar">
+          <button class="btn btn-sm btn-primary" onclick="showAddUserForm()">+ 사용자 추가</button>
+        </div>
+        <div id="addUserForm" class="add-user-form" style="display:none">
+          <div class="add-user-row">
+            <input type="text" id="newUsername" placeholder="아이디" class="add-user-input">
+            <input type="text" id="newDisplayName" placeholder="이름" class="add-user-input">
+            <input type="password" id="newPassword" placeholder="비밀번호" class="add-user-input">
+            <label class="add-user-admin"><input type="checkbox" id="newIsAdmin"> 관리자</label>
+            <button class="btn btn-sm btn-primary" onclick="createUser()">저장</button>
+            <button class="btn btn-sm btn-outline" onclick="hideAddUserForm()">취소</button>
+          </div>
+        </div>
+        <table class="user-table">
+          <thead><tr><th>아이디</th><th>이름</th><th>권한</th><th>마지막 로그인</th><th></th></tr></thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수정 이력 모달 -->
+  <div class="modal-overlay" id="historyModal" onclick="closeHistoryModal(event)">
+    <div class="modal history-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">📋 시나리오 수정 이력</h3>
+          <div id="historyScenarioName" style="font-size:12px;color:#868e96;margin-top:2px"></div>
+        </div>
+        <button class="modal-close" onclick="closeHistoryModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:0;overflow:auto">
+        <table class="history-table">
+          <thead><tr><th style="width:140px">일시</th><th style="width:80px">사용자</th><th style="width:60px">작업</th><th>변경 내용</th></tr></thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인필요 모달 -->
+  <div class="modal-overlay" id="noteModal" onclick="closeNoteModal(event)">
+    <div class="modal note-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">확인 필요</h3>
+          <div class="note-modal-step-info" id="noteModalStepInfo"></div>
+        </div>
+        <button class="modal-close" onclick="closeNoteModal()">&times;</button>
+      </div>
+      <div class="modal-body note-modal-body">
+        <!-- 스레드 목록 -->
+        <div id="noteThreadList" class="note-thread-list"></div>
+        <!-- 새 글 / 답글 입력 -->
+        <div class="note-compose" id="noteCompose">
+          <div class="note-compose-header" id="noteComposeHeader">
+            <span id="noteComposeLabel">새 질문 등록</span>
+            <div class="note-color-picker" id="noteColorPicker">
+              <span class="note-color-label">색상:</span>
+              <button class="note-color-btn" data-color="" title="없음" onclick="selectNoteColor('')">✕</button>
+              <button class="note-color-btn" data-color="red" title="빨강" style="background:#fee2e2;border-color:#fca5a5" onclick="selectNoteColor('red')"></button>
+              <button class="note-color-btn" data-color="orange" title="주황" style="background:#ffedd5;border-color:#fdba74" onclick="selectNoteColor('orange')"></button>
+              <button class="note-color-btn" data-color="yellow" title="노랑" style="background:#fef9c3;border-color:#fde047" onclick="selectNoteColor('yellow')"></button>
+              <button class="note-color-btn" data-color="green" title="초록" style="background:#dcfce7;border-color:#86efac" onclick="selectNoteColor('green')"></button>
+              <button class="note-color-btn" data-color="blue" title="파랑" style="background:#dbeafe;border-color:#93c5fd" onclick="selectNoteColor('blue')"></button>
+              <button class="note-color-btn" data-color="purple" title="보라" style="background:#f3e8ff;border-color:#c4b5fd" onclick="selectNoteColor('purple')"></button>
+            </div>
+          </div>
+          <textarea id="noteModalTextarea" class="note-modal-textarea" placeholder="내용을 입력하세요..."></textarea>
+          <div class="note-compose-actions">
+            <button class="btn btn-outline btn-sm" id="noteCancelReply" style="display:none" onclick="cancelNoteReply()">취소</button>
+            <button class="btn btn-primary btn-sm" onclick="submitNoteComment()">등록</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 단계 가져오기 모달 -->
+  <div class="modal-overlay" id="importStepsModal" onclick="closeImportStepsModal(event)">
+    <div class="modal import-steps-modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">다른 시나리오에서 단계 가져오기</h3>
+        <button class="modal-close" onclick="closeImportStepsModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-steps-top">
+          <div class="import-steps-selector">
+            <label>시나리오 선택</label>
+            <select id="importScenarioSelect" onchange="loadImportScenarioRows()">
+              <option value="">-- 시나리오를 선택하세요 --</option>
+            </select>
+          </div>
+          <div class="import-steps-actions">
+            <button class="btn btn-sm btn-outline" onclick="importSelectAll(true)">전체 선택</button>
+            <button class="btn btn-sm btn-outline" onclick="importSelectAll(false)">전체 해제</button>
+          </div>
+        </div>
+        <div id="importStepsListWrap" class="import-steps-list-wrap">
+          <div class="import-steps-empty">시나리오를 선택하면 단계 목록이 표시됩니다.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="importStepsCount" class="import-steps-count"></span>
+        <button class="btn btn-outline" onclick="closeImportStepsModal()">취소</button>
+        <button class="btn btn-primary" onclick="confirmImportSteps()">선택한 단계 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
