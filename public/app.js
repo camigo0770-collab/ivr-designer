@@ -1504,10 +1504,53 @@ function renderTable() {
   tbody.innerHTML = '';
 
   const tops = getTopRows();
+
+  // 1. 대분류 병합(Group) 논리 계산
+  const groups = [];
+  let currentGroup = null;
+
   tops.forEach(row => {
+    const cat = (row.major_category || '').trim();
     const subs = getSubRows(row.id);
-    tbody.appendChild(createRowElement(row, false, subs.length));
-    subs.forEach(sub => tbody.appendChild(createRowElement(sub, true, 0)));
+    // 접힌(collapsed) 상태면 하위 행 갯수를 0으로 취산하여 rowspan 계산 최적화
+    const visibleSubsCount = row._collapsed ? 0 : subs.length;
+    const totalRowsForThisItem = 1 + visibleSubsCount;
+
+    // 카테고리가 같고 비어있지 않으면 그룹으로 묶음
+    if (currentGroup && currentGroup.category === cat && cat !== '') {
+      currentGroup.items.push(row);
+      currentGroup.rowIds.push(row.id);
+      currentGroup.rowspan += totalRowsForThisItem;
+    } else {
+      currentGroup = {
+        category: cat,
+        rowspan: totalRowsForThisItem,
+        items: [row],
+        rowIds: [row.id],
+        firstRowId: row.id
+      };
+      groups.push(currentGroup);
+    }
+  });
+
+  // 2. 계산된 Group을 기반으로 DOM 렌더링
+  groups.forEach(group => {
+    group.items.forEach(row => {
+      const isFirst = row.id === group.firstRowId;
+      const majorRowspan = isFirst ? group.rowspan : 0;
+      const groupedIds = isFirst ? group.rowIds : [];
+      const subs = getSubRows(row.id);
+
+      // 메인 행 렌더링
+      tbody.appendChild(createRowElement(row, false, subs.length, majorRowspan, groupedIds));
+
+      // 접혀있지 않은 경우에만 하위 행 렌더링
+      if (!row._collapsed) {
+        subs.forEach(sub => {
+          tbody.appendChild(createRowElement(sub, true, 0, 0, []));
+        });
+      }
+    });
   });
 
   document.getElementById('rowCount').textContent = `${rows.length}행`;
@@ -2256,31 +2299,352 @@ function createRowElement(row, isSub, subCount) {
   });
   typeSelect.appendChild(grpRow);
   typeSelect.appendChild(grpGuide);
+// createRowElement 파라미터에 majorRowspan, groupedIds 추가
+  function createRowElement(row, isSub, subCount, majorRowspan = 1, groupedIds = []) {
+    const tr = document.createElement('tr');
+    tr.dataset.id = row.id;
+    tr.dataset.rowType = row.row_type;
+    const noteClass = row.note
+        ? (row.note_color && NOTE_COLOR_BG[row.note_color] ? ` row-note-${row.note_color}` : ' row-has-note')
+        : '';
 
-  const AUTO_SUB_GUIDE_TYPES = new Set(['DTMF', '음성']);
+    // _collapsed 상태에 따라 클래스 추가
+    const collapseClass = row._collapsed ? ' row-collapsed' : '';
+    tr.className = (isSub ? 'row-sub' : 'row-parent') + noteClass + collapseClass;
 
-  typeSelect.addEventListener('change', () => {
-    const raw = typeSelect.value;
-    const [kind, val] = raw.split(':');
-    typeSelect.className = `row-type-badge ${TYPE_BADGE_CLASS[val] || 'type-normal'}`;
-    if (kind === 'guide') {
-      updateRowField(row.id, 'guide_type', val);
-      applyGuideMode(val);
-      // DTMF/음성: sub row가 없으면 자동으로 1개 생성 (parent row에서만)
-      if (!isSub && AUTO_SUB_GUIDE_TYPES.has(val)) {
-        const existing = getSubRows(row.id);
-        if (!existing.length) {
-          setTimeout(() => addSubTask(row.id), 0);
+    if (isSub) tr.dataset.parentId = row.parent_id;
+    tr.draggable = true;
+    setupDrag(tr);
+
+    const label = computeStepLabel(row);
+
+    // ── 0. 대분류 컬럼 (병합 로직 적용) ──────────────────────────────────────────
+    if (!isSub && majorRowspan > 0) {
+      const tdMajorCategory = document.createElement('td');
+      tdMajorCategory.className = 'cell-major-category';
+      tdMajorCategory.rowSpan = majorRowspan;
+      tdMajorCategory.style.verticalAlign = 'middle';
+      tdMajorCategory.style.position = 'relative'; // 버튼 배치를 위함
+
+      const majorCategoryDiv = document.createElement('div');
+      majorCategoryDiv.className = 'cell-text placeholder';
+      majorCategoryDiv.contentEditable = true;
+      majorCategoryDiv.dataset.placeholder = '대분류...';
+      majorCategoryDiv.dataset.field = 'major_category';
+      majorCategoryDiv.dataset.rowId = row.id;
+      majorCategoryDiv.textContent = row.major_category || '';
+
+      // Blur 이벤트 시 병합된 모든 행의 데이터를 일괄 수정하고 테이블 리렌더링
+      majorCategoryDiv.addEventListener('blur', (e) => {
+        const newVal = majorCategoryDiv.textContent.trim();
+        let changed = false;
+        groupedIds.forEach(id => {
+          const r = rows.find(x => x.id === id);
+          if (r && (r.major_category || '') !== newVal) {
+            r.major_category = newVal;
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          isDirty = true;
+          scheduleAutoSave();
+
+          // 리렌더링 후에도 포커스를 유지하기 위한 처리
+          let nextFocusRowId = null;
+          let nextFocusField = null;
+          if (e.relatedTarget && e.relatedTarget.dataset && e.relatedTarget.dataset.rowId) {
+            nextFocusRowId = parseInt(e.relatedTarget.dataset.rowId);
+            nextFocusField = e.relatedTarget.dataset.field;
+          }
+
+          renderTable();
+
+          if (nextFocusRowId && nextFocusField) {
+            setTimeout(() => focusCell(nextFocusRowId, nextFocusField), 0);
+          }
         }
+      });
+
+      majorCategoryDiv.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          majorCategoryDiv.blur(); // Enter 입력 시 즉시 병합 저장
+        }
+        if (e.key === 'Tab' && !e.shiftKey) {
+          e.preventDefault();
+          const nextInput = tr.querySelector('.step-name-input');
+          if (nextInput) nextInput.focus();
+        }
+      });
+
+      tdMajorCategory.appendChild(majorCategoryDiv);
+
+      // 여러 행이 병합된 경우에만 '분리' 버튼 표시
+      if (groupedIds.length > 1) {
+        const splitBtn = document.createElement('button');
+        splitBtn.className = 'btn-split-group';
+        splitBtn.innerHTML = '✂️ 분리';
+        splitBtn.title = '이 대분류로 묶인 행들을 개별 행으로 분리합니다';
+        splitBtn.onclick = (e) => {
+          e.stopPropagation();
+          if(!confirm('이 대분류 그룹을 개별 행으로 분리하시겠습니까?')) return;
+
+          // 첫 번째 행은 이름을 유지하고, 나머지 행들의 카테고리를 비워 그룹 해제
+          groupedIds.slice(1).forEach(id => {
+            const r = rows.find(x => x.id === id);
+            if (r) r.major_category = '';
+          });
+          isDirty = true;
+          scheduleAutoSave();
+          renderTable();
+        };
+        tdMajorCategory.appendChild(splitBtn);
       }
-    } else {
-      updateRowField(row.id, 'row_type', val);
-      updateRowField(row.id, 'guide_type', '');
-      tr.dataset.rowType = val;
-      applyGuideMode('');
+
+      tr.appendChild(tdMajorCategory);
     }
-  });
-  tdStepName.appendChild(typeSelect);
+
+    // ── 1. 단계 컬럼 ─────────────────────────────────────────────────────────
+    const tdStep = document.createElement('td');
+    tdStep.className = 'cell-step';
+    if (!isSub && subCount > 0) {
+      const btn = document.createElement('button');
+      btn.className = 'collapse-btn';
+      btn.title = '접기/펼치기';
+      btn.textContent = row._collapsed ? '▶' : '▼';
+      btn.onclick = () => toggleCollapse(row.id);
+      tdStep.appendChild(btn);
+    }
+    tdStep.appendChild(buildStepBadge(label, isSub));
+    tr.appendChild(tdStep);
+
+    // ── 2. 기능/단계명 column ──────────────────────────────────────────────
+    const tdStepName = document.createElement('td');
+    tdStepName.className = 'cell-stepname';
+    const TYPE_BADGE_CLASS = {
+      normal: 'type-normal', start: 'type-start', end: 'type-end',
+      menu: 'type-menu', transfer: 'type-transfer', error: 'type-error',
+      api: 'type-api', var_set: 'type-var-set',
+      '안내하기': 'type-guide', '음성': 'type-voice', 'DTMF': 'type-dtmf', '멀티모달': 'type-multi',
+    };
+    const currentTypeVal = row.guide_type || row.row_type || 'normal';
+    const typeSelect = document.createElement('select');
+    typeSelect.className = `row-type-badge ${TYPE_BADGE_CLASS[currentTypeVal] || 'type-normal'}`;
+    typeSelect.title = '유형 변경';
+
+    const grpRow = document.createElement('optgroup');
+    grpRow.label = '업무 유형';
+    ROW_TYPES.forEach(rt => {
+      const o = document.createElement('option');
+      o.value = `row:${rt.value}`;
+      o.textContent = rt.label;
+      if (!row.guide_type && rt.value === row.row_type) o.selected = true;
+      grpRow.appendChild(o);
+    });
+    const grpGuide = document.createElement('optgroup');
+    grpGuide.label = '안내 유형';
+    GUIDE_TYPES.filter(gt => gt.value).forEach(gt => {
+      const o = document.createElement('option');
+      o.value = `guide:${gt.value}`;
+      o.textContent = gt.label;
+      if (row.guide_type === gt.value) o.selected = true;
+      grpGuide.appendChild(o);
+    });
+    typeSelect.appendChild(grpRow);
+    typeSelect.appendChild(grpGuide);
+
+    const AUTO_SUB_GUIDE_TYPES = new Set(['DTMF', '음성']);
+
+    typeSelect.addEventListener('change', () => {
+      const raw = typeSelect.value;
+      const [kind, val] = raw.split(':');
+      typeSelect.className = `row-type-badge ${TYPE_BADGE_CLASS[val] || 'type-normal'}`;
+      if (kind === 'guide') {
+        updateRowField(row.id, 'guide_type', val);
+        applyGuideMode(val);
+        if (!isSub && AUTO_SUB_GUIDE_TYPES.has(val)) {
+          const existing = getSubRows(row.id);
+          if (!existing.length) setTimeout(() => addSubTask(row.id), 0);
+        }
+      } else {
+        updateRowField(row.id, 'row_type', val);
+        updateRowField(row.id, 'guide_type', '');
+        tr.dataset.rowType = val;
+        applyGuideMode('');
+      }
+    });
+    tdStepName.appendChild(typeSelect);
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'step-name-input';
+    nameInput.placeholder = isSub ? '조건명...' : '기능명...';
+    nameInput.value = row.step_name || '';
+    nameInput.addEventListener('input', () => updateRowField(row.id, 'step_name', nameInput.value));
+    nameInput.addEventListener('click', e => e.stopPropagation());
+    nameInput.addEventListener('keydown', e => {
+      if (e.key === 'Tab' && !e.shiftKey) {
+        e.preventDefault();
+        const nextInput = tr.querySelector('[data-field="condition"]');
+        if (nextInput) openCondBuilder(row.id, nextInput, nextInput.parentElement.querySelector('.cond-open-btn'));
+      }
+    });
+    tdStepName.appendChild(nameInput);
+    tr.appendChild(tdStepName);
+
+    // ── 3. Condition / 4. TO-BE / 6. input_value / 7. 다음단계 등 ────────────────
+    const tdCond = document.createElement('td');
+    const tdMent = document.createElement('td');
+    tdMent.className = 'cell-ment-combined';
+    const mentContent = document.createElement('div');
+    mentContent.className = 'ment-content';
+    tdMent.appendChild(mentContent);
+
+    const WAV_GUIDE_TYPES = new Set(['안내하기', 'DTMF', '음성']);
+    function applyGuideMode(guideType) {
+      tdCond.innerHTML = '';
+      mentContent.innerHTML = '';
+      buildNormalCondCell(tdCond, row, tr);
+      if (WAV_GUIDE_TYPES.has(guideType)) buildWavMentCell(mentContent, row);
+      else buildNormalMentCell(mentContent, row, tr);
+    }
+    applyGuideMode(row.guide_type);
+
+    if (isSub && row.parent_id) {
+      tdCond.style.cursor = 'pointer';
+      tdCond.title = '메인 단계로 이동';
+      tdCond.addEventListener('click', () => {
+        const parentTr = document.querySelector(`tr[data-id="${row.parent_id}"]`);
+        if (parentTr) {
+          parentTr.scrollIntoView({behavior: 'smooth', block: 'center'});
+          parentTr.classList.add('row-flash');
+          setTimeout(() => parentTr.classList.remove('row-flash'), 1000);
+        }
+      });
+    }
+    tr.appendChild(tdCond);
+    tr.appendChild(tdMent);
+
+    // Input Value
+    const tdInput = document.createElement('td');
+    const divInput = document.createElement('div');
+    divInput.className = 'cell-text placeholder';
+    divInput.contentEditable = true;
+    divInput.dataset.placeholder = '입력값...';
+    divInput.dataset.field = 'input_value';
+    divInput.dataset.rowId = row.id;
+    divInput.textContent = row.input_value || '';
+    divInput.addEventListener('input', () => updateRowField(row.id, 'input_value', divInput.textContent));
+    divInput.addEventListener('keydown', e => {
+      if ((e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) { e.preventDefault(); focusNextCell(tr, divInput); }
+    });
+    tdInput.appendChild(divInput);
+    tr.appendChild(tdInput);
+
+    // Next Step
+    const tdNext = document.createElement('td');
+    const nextWrap = document.createElement('div');
+    nextWrap.className = 'next-step-wrap';
+    const hasSubRows = !isSub && subCount > 0;
+    const nextSel = document.createElement('select');
+    nextSel.className = 'next-step-select';
+    nextSel.dataset.rowId = row.id;
+
+    if (hasSubRows) {
+      nextSel.disabled = true;
+      const o = document.createElement('option');
+      o.value = ''; o.textContent = '서브행에서 설정';
+      nextSel.appendChild(o);
+    } else {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = ''; emptyOpt.textContent = '-- 선택 --';
+      nextSel.appendChild(emptyOpt);
+      const stepOpts = getStepOptions();
+      stepOpts.forEach(opt => {
+        if (opt.rowId === row.id) return;
+        const o = document.createElement('option');
+        o.value = opt.label; o.textContent = opt.label;
+        if (row.next_step === opt.label) o.selected = true;
+        nextSel.appendChild(o);
+      });
+      if (row.next_step && !stepOpts.find(o => o.label === row.next_step)) {
+        const o = document.createElement('option');
+        o.value = row.next_step; o.textContent = `${row.next_step} (변경됨)`;
+        o.selected = true;
+        nextSel.insertBefore(o, nextSel.children[1]);
+      }
+      nextSel.addEventListener('change', () => updateRowField(row.id, 'next_step', nextSel.value));
+    }
+
+    const navBtn = document.createElement('button');
+    navBtn.className = 'nav-btn'; navBtn.innerHTML = '→';
+
+    if (hasSubRows) {
+      navBtn.title = '첫 번째 서브행으로 이동';
+      navBtn.disabled = false;
+      navBtn.onclick = () => {
+        const subTrs = document.querySelectorAll(`tr[data-parent-id="${row.id}"]`);
+        if (!subTrs.length) return;
+        subTrs[0].scrollIntoView({behavior: 'smooth', block: 'center'});
+        subTrs.forEach(tr => {
+          tr.classList.add('row-sub-highlight');
+          setTimeout(() => tr.classList.remove('row-sub-highlight'), 1500);
+        });
+        const sel = subTrs[0].querySelector('.next-step-select');
+        if (sel) setTimeout(() => sel.focus(), 400);
+      };
+    } else {
+      navBtn.title = '해당 단계로 이동';
+      navBtn.disabled = !row.next_step;
+      navBtn.onclick = () => navigateToStep(nextSel.value);
+      nextSel.addEventListener('change', () => { navBtn.disabled = !nextSel.value; });
+    }
+
+    nextWrap.appendChild(nextSel);
+    nextWrap.appendChild(navBtn);
+    tdNext.appendChild(nextWrap);
+    tr.appendChild(tdNext);
+
+    // Variables
+    const tdVar = document.createElement('td');
+    tdVar.className = 'cell-var';
+    tdVar.dataset.varRowId = String(row.id);
+    tdVar.onclick = () => showVarModal(row.id);
+    renderVarCell(tdVar, row.variable_setting, row.id);
+    tr.appendChild(tdVar);
+
+    // Actions
+    const tdAct = document.createElement('td');
+    tdAct.className = 'cell-actions';
+    const actDiv = document.createElement('div');
+    actDiv.className = 'action-btns';
+
+    function makeActBtn(icon, label, cls, handler, title) {
+      const btn = document.createElement('button');
+      btn.className = `act-btn ${cls}`;
+      btn.title = title || label;
+      btn.innerHTML = `<span class="act-icon">${icon}</span><span class="act-label">${label}</span>`;
+      btn.onclick = handler;
+      return btn;
+    }
+
+    if (!isSub) actDiv.appendChild(makeActBtn('↳', '하위', 'act-sub', () => addSubTask(row.id), '하위 Task 추가'));
+    actDiv.appendChild(makeActBtn('↑', '위로', 'act-up', e => { e.stopPropagation(); moveRow(row.id, 'up'); }, '위로 이동'));
+    actDiv.appendChild(makeActBtn('↓', '아래', 'act-down', e => { e.stopPropagation(); moveRow(row.id, 'down'); }, '아래로 이동'));
+    const noteBtn = makeActBtn('📝', '확인', 'act-note' + (row.note ? ' act-note-has' : ''), () => openNoteModal(row.id), '확인 필요 메모');
+    noteBtn.dataset.noteBtn = row.id;
+    actDiv.appendChild(noteBtn);
+    actDiv.appendChild(makeActBtn('🗑', '삭제', 'act-del', () => deleteRow(row.id), '행 삭제'));
+
+    tdAct.appendChild(actDiv);
+    tr.appendChild(tdAct);
+
+    tr.addEventListener('click', () => wsFocus(row.step_label || row.step_name || null));
+    tr.addEventListener('contextmenu', e => { e.preventDefault(); showContextMenu(e, row.id); });
+    return tr;
+  }
+
 
   const nameInput = document.createElement('input');
   nameInput.type = 'text';
@@ -2551,30 +2915,23 @@ function placeCursorAtEnd(el) {
 
 /* ── Collapse ───────────────────────────────────────────────────────────────── */
 function toggleCollapse(parentId) {
-  const parentTr = document.querySelector(`tr[data-id="${parentId}"]`);
-  if (!parentTr) return;
-  parentTr.classList.toggle('row-collapsed');
-  const collapsed = parentTr.classList.contains('row-collapsed');
-  const subTrs = document.querySelectorAll(`tr[data-parent-id="${parentId}"]`);
-  subTrs.forEach(tr => { tr.style.display = collapsed ? 'none' : ''; });
-  const btn = parentTr.querySelector('.collapse-btn');
-  if (btn) btn.textContent = collapsed ? '▶' : '▼';
+  const row = getRowById(parentId);
+  if (row) {
+    row._collapsed = !row._collapsed;
+    renderTable(); // DOM 조작 대신 State 변경 후 리렌더링 (병합셀 레이아웃 유지)
+  }
 }
 
 function collapseAll() {
   getTopRows().forEach(r => {
-    if (getSubRows(r.id).length) {
-      const tr = document.querySelector(`tr[data-id="${r.id}"]`);
-      if (tr && !tr.classList.contains('row-collapsed')) toggleCollapse(r.id);
-    }
+    if (getSubRows(r.id).length) r._collapsed = true;
   });
+  renderTable();
 }
 
 function expandAll() {
-  getTopRows().forEach(r => {
-    const tr = document.querySelector(`tr[data-id="${r.id}"]`);
-    if (tr && tr.classList.contains('row-collapsed')) toggleCollapse(r.id);
-  });
+  getTopRows().forEach(r => { r._collapsed = false; });
+  renderTable();
 }
 
 /* ── Search ─────────────────────────────────────────────────────────────────── */
