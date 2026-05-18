@@ -308,7 +308,7 @@ function renderGroupMgrTree() {
     siteEl.appendChild(siteHdr);
 
     const siteGroups = _groups.filter(g => g.site_id === siteId)
-      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
 
     siteGroups.forEach(g => {
       const gEl = document.createElement('div');
@@ -495,7 +495,7 @@ async function confirmMoveScenario() {
   const siteId = document.getElementById('moveScenarioSiteSel').value;
   const groupId = document.getElementById('moveScenarioGroupSel').value;
   const sc = _allScenarios.find(s => s.id === _moveScenarioId) ||
-             { name: '', description: '' };
+      { name: '', description: '' };
 
   const res = await fetch(`${API}/api/scenarios/${_moveScenarioId}`, {
     method: 'PUT', credentials: 'include',
@@ -536,9 +536,9 @@ async function showHistoryModal() {
     const tr = document.createElement('tr');
     const lines = (h.summary || '').split('\n').filter(Boolean);
     const summaryHtml = lines.length > 1
-      ? `<div class="history-summary-main">${escapeHtml(lines[0])}</div>` +
+        ? `<div class="history-summary-main">${escapeHtml(lines[0])}</div>` +
         `<div class="history-summary-detail">${lines.slice(1).map(l => escapeHtml(l)).join('<br>')}</div>`
-      : escapeHtml(h.summary || '-');
+        : escapeHtml(h.summary || '-');
     tr.innerHTML = `
       <td class="history-td-date">${new Date(h.changed_at).toLocaleString('ko-KR')}</td>
       <td class="history-td-user"><span class="history-user-chip">${escapeHtml(h.display_name || h.username || '')}</span></td>
@@ -780,7 +780,7 @@ function renderSidebar(sites, groups, scenarios) {
     });
 
     const siteGroups = (groups || []).filter(g => g.site_id === siteId)
-      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
 
     siteGroups.forEach(g => {
       const gScenarios = siteScenarios.filter(s => s.group_id === g.id);
@@ -919,7 +919,7 @@ function toggleSidebar() {
 /* ── Scenario Tree (sidebar) ─────────────────────────────────────────────────── */
 function buildScenarioTree() {
   const parents = rows.filter(r => !r.parent_id)
-    .slice().sort((a, b) => a.step_order - b.step_order);
+      .slice().sort((a, b) => a.step_order - b.step_order);
   if (!parents.length) return null;
 
   const tree = document.createElement('div');
@@ -1199,20 +1199,20 @@ function addRow(afterId = null) {
   if (afterId) {
     const idx = tops.findIndex(r => r.id === afterId);
     newOrder = (idx >= 0 && idx < tops.length - 1)
-      ? (tops[idx].step_order + tops[idx + 1].step_order) / 2
-      : (tops.length ? tops[tops.length - 1].step_order + 1 : 1);
+        ? (tops[idx].step_order + tops[idx + 1].step_order) / 2
+        : (tops.length ? tops[tops.length - 1].step_order + 1 : 1);
   } else {
     newOrder = tops.length ? tops[tops.length - 1].step_order + 1 : 1;
   }
   const newRow = {
     id: nextTempId--, scenario_id: currentScenarioId, parent_id: null,
-    step_order: newOrder, step_label: '', step_name: '', guide_type: '',
+    step_order: newOrder, major_category: '', step_label: '', step_name: '', guide_type: '',
     condition: '', ment: '', input_value: '', next_step: '',
     variable_setting: '', note: '', row_type: 'normal'
   };
   rows.push(newRow);
   renderTable();
-  focusCell(newRow.id, 'ment');
+  focusCell(newRow.id, 'major_category');
 }
 
 function addSubTask(parentId) {
@@ -1222,7 +1222,7 @@ function addSubTask(parentId) {
   const newOrder = subs.length ? subs[subs.length - 1].step_order + 1 : 1;
   const newRow = {
     id: nextTempId--, scenario_id: currentScenarioId, parent_id: parentId,
-    step_order: newOrder, step_label: '', step_name: '', guide_type: '',
+    step_order: newOrder, major_category: '', step_label: '', step_name: '', guide_type: '',
     condition: '', ment: '', input_value: '', next_step: '',
     variable_setting: '', note: '', row_type: 'normal'
   };
@@ -1230,7 +1230,7 @@ function addSubTask(parentId) {
   const parentTr = document.querySelector(`tr[data-id="${parentId}"]`);
   if (parentTr) parentTr.classList.remove('row-collapsed');
   renderTable();
-  focusCell(newRow.id, 'ment');
+  focusCell(newRow.id, 'major_category');
 }
 
 function deleteRow(id) {
@@ -1530,8 +1530,8 @@ async function openWavCondModal(row, onSave) {
   function renderFileList(filter) {
     fileListDiv.innerHTML = '';
     const filtered = wavFiles.filter(f =>
-      !filter || f.filename.toLowerCase().includes(filter.toLowerCase()) ||
-      (f.ment || '').toLowerCase().includes(filter.toLowerCase())
+        !filter || f.filename.toLowerCase().includes(filter.toLowerCase()) ||
+        (f.ment || '').toLowerCase().includes(filter.toLowerCase())
     );
     if (!filtered.length) {
       const empty = document.createElement('div');
@@ -1640,8 +1640,8 @@ function parseMentLine(line) {
     const rest = line.slice(EWAV_PREFIX.length);
     const sep  = rest.indexOf('|');
     return sep >= 0
-      ? { type: 'ewav', filename: rest.slice(0, sep), text: rest.slice(sep + 1) }
-      : { type: 'ewav', filename: rest, text: '' };
+        ? { type: 'ewav', filename: rest.slice(0, sep), text: rest.slice(sep + 1) }
+        : { type: 'ewav', filename: rest, text: '' };
   }
   return { type: 'wav', text: line };
 }
@@ -1821,7 +1821,7 @@ function buildWavMentCell(container, row) {
           try { const r = await fetch(`${API}/api/wav-files`); files = wavFileCache = await r.json(); } catch (_) {}
         }
         const matches = files.filter(f =>
-          f.filename.toLowerCase().includes(q) || (f.ment || '').toLowerCase().includes(q)
+            f.filename.toLowerCase().includes(q) || (f.ment || '').toLowerCase().includes(q)
         ).slice(0, 8);
         if (!matches.length) { dropdown.style.display = 'none'; return; }
         matches.forEach(f => {
@@ -1924,14 +1924,35 @@ function createRowElement(row, isSub, subCount) {
   tr.dataset.id = row.id;
   tr.dataset.rowType = row.row_type;
   const noteClass = row.note
-    ? (row.note_color && NOTE_COLOR_BG[row.note_color] ? ` row-note-${row.note_color}` : ' row-has-note')
-    : '';
+      ? (row.note_color && NOTE_COLOR_BG[row.note_color] ? ` row-note-${row.note_color}` : ' row-has-note')
+      : '';
   tr.className = (isSub ? 'row-sub' : 'row-parent') + noteClass;
   if (isSub) tr.dataset.parentId = row.parent_id;
   tr.draggable = true;
   setupDrag(tr);
 
   const label = computeStepLabel(row);
+
+  // ── 0. 대분류 컬럼 ──────────────────────────────────────────────────
+  const tdMajorCategory = document.createElement('td');
+  tdMajorCategory.className = 'cell-major-category';
+  const majorCategoryDiv = document.createElement('div');
+  majorCategoryDiv.className = 'cell-text placeholder';
+  majorCategoryDiv.contentEditable = true;
+  majorCategoryDiv.dataset.placeholder = '대분류...';
+  majorCategoryDiv.dataset.field = 'major_category';
+  majorCategoryDiv.dataset.rowId = row.id;
+  majorCategoryDiv.textContent = row.major_category || '';
+  majorCategoryDiv.addEventListener('input', () => updateRowField(row.id, 'major_category', majorCategoryDiv.textContent));
+  majorCategoryDiv.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.shiftKey) {
+      e.preventDefault();
+      const nextInput = tr.querySelector('.step-name-input');
+      if (nextInput) nextInput.focus();
+    }
+  });
+  tdMajorCategory.appendChild(majorCategoryDiv);
+  tr.appendChild(tdMajorCategory);
 
   // ── 1. 단계 컬럼 — 메인/서브 모두 자체 셀, rowspan 없음 ──────────────
   const tdStep = document.createElement('td');
@@ -2014,6 +2035,15 @@ function createRowElement(row, isSub, subCount) {
   nameInput.value = row.step_name || '';
   nameInput.addEventListener('input', () => updateRowField(row.id, 'step_name', nameInput.value));
   nameInput.addEventListener('click', e => e.stopPropagation());
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.shiftKey) {
+      e.preventDefault();
+      const nextInput = tr.querySelector('[data-field="condition"]');
+      if (nextInput) {
+        openCondBuilder(row.id, nextInput, nextInput.parentElement.querySelector('.cond-open-btn'));
+      }
+    }
+  });
   tdStepName.appendChild(nameInput);
   tr.appendChild(tdStepName);
 
@@ -2237,1361 +2267,4 @@ function toggleCollapse(parentId) {
   const parentTr = document.querySelector(`tr[data-id="${parentId}"]`);
   if (!parentTr) return;
   parentTr.classList.toggle('row-collapsed');
-  const collapsed = parentTr.classList.contains('row-collapsed');
-  const subTrs = document.querySelectorAll(`tr[data-parent-id="${parentId}"]`);
-  subTrs.forEach(tr => { tr.style.display = collapsed ? 'none' : ''; });
-  const btn = parentTr.querySelector('.collapse-btn');
-  if (btn) btn.textContent = collapsed ? '▶' : '▼';
-}
-
-function collapseAll() {
-  getTopRows().forEach(r => {
-    if (getSubRows(r.id).length) {
-      const tr = document.querySelector(`tr[data-id="${r.id}"]`);
-      if (tr && !tr.classList.contains('row-collapsed')) toggleCollapse(r.id);
-    }
-  });
-}
-
-function expandAll() {
-  getTopRows().forEach(r => {
-    const tr = document.querySelector(`tr[data-id="${r.id}"]`);
-    if (tr && tr.classList.contains('row-collapsed')) toggleCollapse(r.id);
-  });
-}
-
-/* ── Search ─────────────────────────────────────────────────────────────────── */
-function filterRows() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  document.querySelectorAll('#tableBody tr').forEach(tr => {
-    tr.classList.toggle('row-filtered-out', q ? !tr.textContent.toLowerCase().includes(q) : false);
-  });
-}
-
-function clearSearch() {
-  document.getElementById('searchInput').value = '';
-  filterRows();
-}
-
-/* ── Context Menu ───────────────────────────────────────────────────────────── */
-function showContextMenu(e, rowId) {
-  ctxTargetRowId = rowId;
-  const menu = document.getElementById('contextMenu');
-  menu.classList.add('active');
-  let x = e.clientX, y = e.clientY;
-  if (x + 180 > window.innerWidth)  x = window.innerWidth  - 185;
-  if (y + 180 > window.innerHeight) y = window.innerHeight - 185;
-  menu.style.left = x + 'px';
-  menu.style.top  = y + 'px';
-}
-
-function closeContextMenu() { document.getElementById('contextMenu').classList.remove('active'); }
-
-function ctxAddSubTask()  { closeContextMenu(); const r = getRowById(ctxTargetRowId); if (r) addSubTask(r.parent_id || r.id); }
-function ctxAddRowAfter() { closeContextMenu(); const r = getRowById(ctxTargetRowId); if (r) addRow(r.parent_id ? r.parent_id : r.id); }
-function ctxMoveUp()      { closeContextMenu(); moveRow(ctxTargetRowId, 'up'); }
-function ctxMoveDown()    { closeContextMenu(); moveRow(ctxTargetRowId, 'down'); }
-function ctxDeleteRow()   { closeContextMenu(); deleteRow(ctxTargetRowId); }
-
-/* ── Drag & Drop ────────────────────────────────────────────────────────────── */
-let dragSrcId = null;
-
-function setupDrag(tr) {
-  tr.addEventListener('dragstart', e => {
-    dragSrcId = parseInt(tr.dataset.id);
-    tr.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
-  });
-  tr.addEventListener('dragend', () => { tr.classList.remove('dragging'); clearDragOver(); });
-  tr.addEventListener('dragover', e => { e.preventDefault(); clearDragOver(); tr.classList.add('drag-over'); });
-  tr.addEventListener('drop', e => {
-    e.preventDefault();
-    const targetId = parseInt(tr.dataset.id);
-    if (dragSrcId && dragSrcId !== targetId) {
-      const src = getRowById(dragSrcId);
-      const tgt = getRowById(targetId);
-      // Only swap rows that are at the same level (same parent_id)
-      if (src && tgt && src.parent_id === tgt.parent_id) {
-        pushUndo();
-        const tmp = src.step_order;
-        src.step_order = tgt.step_order;
-        tgt.step_order = tmp;
-        // Children follow automatically because they reference parent_id, not step_order
-        renderTable();
-      }
-    }
-    clearDragOver();
-  });
-}
-
-function clearDragOver() {
-  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-}
-
-/* ── Save ───────────────────────────────────────────────────────────────────── */
-function scheduleAutoSave() {
-  clearTimeout(autoSaveTimer);
-  autoSaveTimer = setTimeout(() => saveAll(true), 3000);
-}
-
-async function saveAll(auto = false) {
-  if (!currentScenarioId) return;
-
-  const res = await fetch(`${API}/api/scenarios/${currentScenarioId}/rows/bulk`, {
-    method: 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ rows })
-  });
-
-  if (res.ok) {
-    isDirty = false;
-    if (!auto) {
-      // 수동 저장: 서버에서 실제 ID로 새로고침 후 재렌더링
-      const fresh = await fetch(`${API}/api/scenarios/${currentScenarioId}/rows`);
-      rows = await fresh.json();
-      renderTable();
-      toast('저장되었습니다', 'success');
-      setStatus('저장 완료');
-    } else {
-      // 자동저장: DOM 건드리지 않고 상태 표시만 업데이트
-      document.getElementById('autoSaveStatus').textContent = `자동저장 ${new Date().toLocaleTimeString()}`;
-    }
-  } else {
-    const err = await res.json().catch(() => ({}));
-    toast(`저장 실패: ${err.error || res.status}`, 'error');
-  }
-}
-
-/* ── Excel Export ───────────────────────────────────────────────────────────── */
-async function exportExcel() {
-  if (!currentScenarioId) { toast('시나리오를 먼저 선택해주세요', 'error'); return; }
-  await saveAll();
-  window.location.href = `${API}/api/scenarios/${currentScenarioId}/export`;
-  toast('엑셀 다운로드 시작', 'success');
-}
-
-/* ── Import Steps from Another Scenario ─────────────────────────────────────── */
-let _importRows = [];  // rows fetched from selected scenario
-let _importChecked = new Set(); // checked parent ids (temp ids for display)
-
-async function openImportStepsModal() {
-  if (!currentScenarioId) { toast('시나리오를 먼저 선택해주세요', 'error'); return; }
-  _importRows = [];
-  _importChecked = new Set();
-
-  // 시나리오 목록 채우기 (현재 시나리오 제외)
-  const sel = document.getElementById('importScenarioSelect');
-  sel.innerHTML = '<option value="">-- 시나리오를 선택하세요 --</option>';
-  const all = await fetch(`${API}/api/scenarios`).then(r => r.json());
-  all.filter(s => s.id !== currentScenarioId).forEach(s => {
-    const opt = document.createElement('option');
-    opt.value = s.id;
-    opt.textContent = s.name;
-    sel.appendChild(opt);
-  });
-
-  document.getElementById('importStepsListWrap').innerHTML =
-    '<div class="import-steps-empty">시나리오를 선택하면 단계 목록이 표시됩니다.</div>';
-  document.getElementById('importStepsCount').textContent = '';
-  document.getElementById('importStepsModal').classList.add('active');
-}
-
-function closeImportStepsModal(e) {
-  if (e && e.target !== document.getElementById('importStepsModal')) return;
-  document.getElementById('importStepsModal').classList.remove('active');
-}
-
-async function loadImportScenarioRows() {
-  const sid = document.getElementById('importScenarioSelect').value;
-  const wrap = document.getElementById('importStepsListWrap');
-  if (!sid) {
-    wrap.innerHTML = '<div class="import-steps-empty">시나리오를 선택하면 단계 목록이 표시됩니다.</div>';
-    return;
-  }
-  wrap.innerHTML = '<div class="import-steps-empty">불러오는 중...</div>';
-  const fetched = await fetch(`${API}/api/scenarios/${sid}/rows`).then(r => r.json());
-  _importRows = fetched;
-  _importChecked = new Set();
-  renderImportStepsList();
-}
-
-function renderImportStepsList() {
-  const wrap = document.getElementById('importStepsListWrap');
-  const parents = _importRows.filter(r => !r.parent_id);
-  if (!parents.length) {
-    wrap.innerHTML = '<div class="import-steps-empty">이 시나리오에 단계가 없습니다.</div>';
-    return;
-  }
-
-  wrap.innerHTML = '';
-  parents.forEach(r => {
-    const subs = _importRows.filter(s => s.parent_id === r.id);
-    const isChecked = _importChecked.has(r.id);
-
-    const item = document.createElement('div');
-    item.className = 'import-step-item' + (isChecked ? ' checked' : '');
-    item.dataset.rowId = r.id;
-
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.checked = isChecked;
-    cb.onchange = () => {
-      if (cb.checked) _importChecked.add(r.id); else _importChecked.delete(r.id);
-      item.classList.toggle('checked', cb.checked);
-      updateImportCount();
-    };
-
-    const info = document.createElement('div');
-    info.className = 'import-step-info';
-
-    const top = document.createElement('div');
-    top.className = 'import-step-top';
-    const label = document.createElement('span');
-    label.className = 'import-step-label';
-    label.textContent = r.step_label || '(레이블 없음)';
-    const name = document.createElement('span');
-    name.className = 'import-step-name';
-    name.textContent = r.step_name || '';
-    const badge = document.createElement('span');
-    badge.className = `import-step-badge row-type-${r.row_type || 'normal'}`;
-    badge.textContent = r.guide_type || r.row_type || 'normal';
-    top.append(label, name, badge);
-
-    info.appendChild(top);
-
-    if (subs.length) {
-      const subList = document.createElement('div');
-      subList.className = 'import-step-subs';
-      subs.forEach(s => {
-        const sd = document.createElement('span');
-        sd.className = 'import-step-sub';
-        sd.textContent = `↳ ${s.step_label || ''} ${s.step_name || ''}`.trim();
-        subList.appendChild(sd);
-      });
-      info.appendChild(subList);
-    }
-
-    item.append(cb, info);
-    item.onclick = e => { if (e.target === cb) return; cb.checked = !cb.checked; cb.onchange(); };
-    wrap.appendChild(item);
-  });
-
-  updateImportCount();
-}
-
-function importSelectAll(select) {
-  const parents = _importRows.filter(r => !r.parent_id);
-  if (select) parents.forEach(r => _importChecked.add(r.id));
-  else _importChecked.clear();
-  renderImportStepsList();
-}
-
-function updateImportCount() {
-  document.getElementById('importStepsCount').textContent =
-    _importChecked.size ? `${_importChecked.size}개 선택됨` : '';
-}
-
-async function confirmImportSteps() {
-  if (!_importChecked.size) { toast('가져올 단계를 선택해주세요', 'error'); return; }
-
-  pushUndo();
-  const tops = getTopRows();
-  let nextOrder = tops.length ? tops[tops.length - 1].step_order + 1 : 1;
-
-  const selectedParents = _importRows.filter(r => !r.parent_id && _importChecked.has(r.id));
-  selectedParents.forEach(src => {
-    const newId = nextTempId--;
-    rows.push({
-      id: newId, scenario_id: currentScenarioId, parent_id: null,
-      step_order: nextOrder++, step_label: src.step_label, step_name: src.step_name,
-      guide_type: src.guide_type, condition: src.condition, ment: src.ment,
-      input_value: src.input_value, next_step: src.next_step,
-      variable_setting: src.variable_setting, note: src.note, row_type: src.row_type
-    });
-    // sub rows
-    const subs = _importRows.filter(s => s.parent_id === src.id);
-    subs.forEach((sub, si) => {
-      rows.push({
-        id: nextTempId--, scenario_id: currentScenarioId, parent_id: newId,
-        step_order: si + 1, step_label: sub.step_label, step_name: sub.step_name,
-        guide_type: sub.guide_type, condition: sub.condition, ment: sub.ment,
-        input_value: sub.input_value, next_step: sub.next_step,
-        variable_setting: sub.variable_setting, note: sub.note, row_type: sub.row_type
-      });
-    });
-  });
-
-  renderTable();
-  markDirty();
-  document.getElementById('importStepsModal').classList.remove('active');
-  toast(`${selectedParents.length}개 단계가 추가되었습니다`, 'success');
-}
-
-/* ── Scenario Title Edit ────────────────────────────────────────────────────── */
-async function editScenarioTitle() {
-  const current = document.getElementById('mainHeaderTitle').textContent;
-  const newName = prompt('시나리오 이름 수정:', current);
-  if (!newName || !newName.trim() || newName.trim() === current) return;
-  await fetch(`${API}/api/scenarios/${currentScenarioId}`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: newName.trim(), description: '' }),
-  });
-  await loadScenarioList();
-  document.getElementById('scenarioSelect').value = currentScenarioId;
-  document.getElementById('mainHeaderTitle').textContent = newName.trim();
-  toast('이름이 수정되었습니다', 'success');
-}
-
-/* ── CSV Export ─────────────────────────────────────────────────────────────── */
-async function exportCSV() {
-  if (!currentScenarioId) { toast('시나리오를 먼저 선택해주세요', 'error'); return; }
-  const headers = ['단계', '기능/단계명', '조건', 'TO-BE', '입력값', '다음 단계', '변수 저장', '확인 필요'];
-  const csvRows = [headers];
-  getTopRows().forEach(row => {
-    const addRow = r => csvRows.push([
-      computeStepLabel(r), r.step_name || '', r.condition || '', r.ment || '',
-      r.input_value || '', r.next_step || '', r.variable_setting || '', r.note || '',
-    ]);
-    addRow(row);
-    getSubRows(row.id).forEach(addRow);
-  });
-  const csv = csvRows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${document.getElementById('mainHeaderTitle').textContent}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  toast('CSV 저장 완료', 'success');
-}
-
-/* ── Excel Import ───────────────────────────────────────────────────────────── */
-let importFileData = null;  // { b64, name, preview }
-
-function showImportModal() {
-  importFileData = null;
-  document.getElementById('importPreview').style.display = 'none';
-  document.getElementById('btnDoImport').disabled = true;
-  document.getElementById('dropZone').classList.remove('drag-active');
-  document.getElementById('importFileInput').value = '';
-  openModal('importModal');
-}
-
-function handleFileDrop(e) {
-  e.preventDefault();
-  document.getElementById('dropZone').classList.remove('drag-active');
-  const file = e.dataTransfer.files[0];
-  if (file) readImportFile(file);
-}
-
-function handleFileSelect(e) {
-  const file = e.target.files[0];
-  if (file) readImportFile(file);
-}
-
-function readImportFile(file) {
-  if (!file.name.match(/\.(xlsx|xls)$/i)) {
-    toast('xlsx 또는 xls 파일만 지원합니다', 'error'); return;
-  }
-  const reader = new FileReader();
-  reader.onload = e => {
-    const bytes = new Uint8Array(e.target.result);
-    let bin = '';
-    // chunk to avoid call-stack overflow on large files
-    for (let i = 0; i < bytes.length; i += 8192) {
-      bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    }
-    const b64 = btoa(bin);
-    importFileData = { b64, name: file.name };
-    buildImportPreview(b64);
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-function buildImportPreview(b64) {
-  fetch(`${API}/api/import-preview`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: b64 }),
-  })
-  .then(r => r.json())
-  .then(data => {
-    if (data.error) { toast('파일 파싱 오류: ' + data.error, 'error'); return; }
-    showImportPreview(data);
-  })
-  .catch(() => toast('파일 파싱 중 오류가 발생했습니다', 'error'));
-}
-
-function showImportPreview(data) {
-  const sheets = data.sheets || [];
-  const totalRows = sheets.reduce((s, sh) => s + sh.rows, 0);
-  document.getElementById('previewInfo').textContent =
-    `${sheets.length}개 시트 감지됨 — 총 ${totalRows}행`;
-
-  const list = document.getElementById('sheetList');
-  list.innerHTML = '';
-  sheets.forEach(sh => {
-    const item = document.createElement('div');
-    item.className = 'sheet-item' + (sh.error ? ' sheet-item-error' : '');
-    item.dataset.sheet = sh.sheetName;
-
-    const scenarioName = sh.title || sh.sheetName;
-    item.innerHTML = `
-      <label class="sheet-item-label">
-        <input type="checkbox" class="sheet-chk" value="${esc(sh.sheetName)}"
-               ${sh.error || sh.rows === 0 ? 'disabled' : 'checked'}>
-        <span class="sheet-icon">📄</span>
-        <span class="sheet-name">${esc(sh.sheetName)}</span>
-        <span class="sheet-arrow">→</span>
-        <input type="text" class="sheet-scenario-name" value="${esc(scenarioName)}"
-               placeholder="시나리오 이름" ${sh.error || sh.rows === 0 ? 'disabled' : ''}>
-        <span class="sheet-rows ${sh.error ? 'sheet-rows-err' : ''}">
-          ${sh.error ? '오류: ' + esc(sh.error) : sh.rows + '행'}
-        </span>
-      </label>`;
-    list.appendChild(item);
-  });
-
-  document.getElementById('importPreview').style.display = 'block';
-  document.getElementById('btnDoImport').disabled = false;
-  syncAllSheetsCheckbox();
-}
-
-function esc(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-function toggleAllSheets(checked) {
-  document.querySelectorAll('.sheet-chk:not(:disabled)').forEach(cb => { cb.checked = checked; });
-}
-
-function syncAllSheetsCheckbox() {
-  const all  = document.querySelectorAll('.sheet-chk:not(:disabled)');
-  const chkd = document.querySelectorAll('.sheet-chk:not(:disabled):checked');
-  const master = document.getElementById('chkAllSheets');
-  if (master) master.checked = all.length > 0 && chkd.length === all.length;
-}
-
-async function doImport() {
-  if (!importFileData) return;
-  const btn = document.getElementById('btnDoImport');
-
-  // Collect selected sheets + custom scenario names
-  const selectedSheets = [];
-  document.querySelectorAll('.sheet-item').forEach(item => {
-    const cb = item.querySelector('.sheet-chk');
-    if (!cb || !cb.checked) return;
-    const nameInput = item.querySelector('.sheet-scenario-name');
-    selectedSheets.push({
-      sheetName:    cb.value,
-      scenarioName: (nameInput && nameInput.value.trim()) || cb.value,
-    });
-  });
-  if (selectedSheets.length === 0) { toast('가져올 시트를 선택해주세요', 'error'); return; }
-
-  btn.disabled = true; btn.textContent = '가져오는 중...';
-  try {
-    const res = await fetch(`${API}/api/import-all-sheets`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: importFileData.b64, sheets: selectedSheets }),
-    });
-    const data = await res.json();
-    if (!res.ok) { toast('가져오기 실패: ' + data.error, 'error'); return; }
-    closeModal('importModal');
-    await loadScenarioList();
-    // Select the last created scenario
-    if (data.results && data.results.length > 0) {
-      const lastId = data.results[data.results.length - 1].scenarioId;
-      document.getElementById('scenarioSelect').value = lastId;
-      currentScenarioId = lastId;
-      await loadScenario();
-    }
-    toast(`${data.created}개 시나리오를 성공적으로 가져왔습니다`, 'success');
-  } finally {
-    btn.disabled = false; btn.textContent = '가져오기';
-  }
-}
-
-/* ── Variable Cell ──────────────────────────────────────────────────────────── */
-function renderVarCell(td, value, rowId) {
-  td.innerHTML = '';
-  const lines = (value || '').split(/[,;\n]+/).map(v => v.trim()).filter(Boolean);
-  if (lines.length === 0) {
-    const ph = document.createElement('span');
-    ph.className = 'var-placeholder';
-    ph.textContent = '변수셋팅...';
-    td.appendChild(ph);
-    return;
-  }
-  const chips = document.createElement('div');
-  chips.className = 'var-chips';
-  lines.slice(0, 4).forEach(v => {
-    const chip = document.createElement('span');
-    chip.className = 'var-chip';
-    chip.textContent = v;
-    chips.appendChild(chip);
-  });
-  if (lines.length >= 5) {
-    const more = document.createElement('button');
-    more.className = 'btn-var-more';
-    more.textContent = `+${lines.length - 4}개 더`;
-    more.onclick = e => { e.stopPropagation(); showVarModal(rowId); };
-    chips.appendChild(more);
-  }
-  td.appendChild(chips);
-}
-
-/* ── Note (확인필요) Modal ───────────────────────────────────────────────────── */
-let _noteModalRowId = null;
-let _noteSelectedColor = '';
-let _noteReplyToId = null; // null = 새 질문, number = 답글 대상 comment id
-
-const NOTE_COLOR_BG = {
-  '':       '',
-  'red':    '#fee2e2',
-  'orange': '#ffedd5',
-  'yellow': '#fef9c3',
-  'green':  '#dcfce7',
-  'blue':   '#dbeafe',
-  'purple': '#f3e8ff',
-};
-
-async function openNoteModal(rowId) {
-  _noteModalRowId = rowId;
-  _noteReplyToId = null;
-  _noteSelectedColor = '';
-  const row = getRowById(rowId);
-  const stepInfo = document.getElementById('noteModalStepInfo');
-  const labelPart = row?.step_label ? `[${row.step_label}] ` : '';
-  stepInfo.textContent = row ? `${labelPart}${row.step_name || ''}`.trim() || '(단계명 없음)' : '';
-  document.getElementById('noteModalTextarea').value = '';
-  document.getElementById('noteComposeLabel').textContent = '새 질문 등록';
-  document.getElementById('noteCancelReply').style.display = 'none';
-  document.getElementById('noteColorPicker').style.display = '';
-  updateNoteColorUI('');
-  document.getElementById('noteModal').classList.add('active');
-  await loadNoteThread(rowId);
-  setTimeout(() => document.getElementById('noteModalTextarea').focus(), 50);
-}
-
-async function loadNoteThread(rowId) {
-  const list = document.getElementById('noteThreadList');
-  list.innerHTML = '<div class="note-thread-loading">불러오는 중...</div>';
-  try {
-    const res = await fetch(`${API}/api/rows/${rowId}/comments`, { credentials: 'include' });
-    const comments = await res.json();
-    renderNoteThread(comments, rowId);
-  } catch (_) {
-    list.innerHTML = '<div class="note-thread-loading">불러오기 실패</div>';
-  }
-}
-
-function renderNoteThread(comments, rowId) {
-  const list = document.getElementById('noteThreadList');
-  list.innerHTML = '';
-  const roots = comments.filter(c => !c.parent_id);
-  const replies = comments.filter(c => c.parent_id);
-  if (!roots.length) {
-    list.innerHTML = '<div class="note-thread-empty">등록된 내용이 없습니다</div>';
-    return;
-  }
-  roots.forEach(root => {
-    list.appendChild(buildCommentEl(root, false));
-    replies.filter(r => r.parent_id === root.id).forEach(reply => {
-      list.appendChild(buildCommentEl(reply, true));
-    });
-  });
-}
-
-function buildCommentEl(comment, isReply) {
-  const el = document.createElement('div');
-  el.className = 'note-comment' + (isReply ? ' note-comment-reply' : ' note-comment-root');
-  if (!isReply && comment.color && NOTE_COLOR_BG[comment.color]) {
-    el.style.borderLeftColor = NOTE_COLOR_BG[comment.color].replace(')', ', 0.8)').replace('rgb', 'rgba') || '';
-    el.classList.add(`note-root-${comment.color}`);
-  }
-  const meta = document.createElement('div');
-  meta.className = 'note-comment-meta';
-  const avatar = document.createElement('span');
-  avatar.className = 'note-comment-avatar';
-  avatar.textContent = (comment.display_name || comment.username || '?')[0].toUpperCase();
-  const author = document.createElement('span');
-  author.className = 'note-comment-author';
-  author.textContent = comment.display_name || comment.username;
-  const time = document.createElement('span');
-  time.className = 'note-comment-time';
-  time.textContent = formatDateTime(comment.created_at);
-  const acts = document.createElement('span');
-  acts.className = 'note-comment-acts';
-  if (!isReply) {
-    const replyBtn = document.createElement('button');
-    replyBtn.className = 'note-act-btn';
-    replyBtn.textContent = '답글';
-    replyBtn.onclick = () => startNoteReply(comment.id, comment.display_name || comment.username);
-    acts.appendChild(replyBtn);
-  }
-  if (comment.user_id === currentUser?.id || currentUser?.isAdmin) {
-    const delBtn = document.createElement('button');
-    delBtn.className = 'note-act-btn note-act-del';
-    delBtn.textContent = '삭제';
-    delBtn.onclick = () => deleteNoteComment(comment.id);
-    acts.appendChild(delBtn);
-  }
-  meta.append(avatar, author, time, acts);
-  const body = document.createElement('div');
-  body.className = 'note-comment-body';
-  body.textContent = comment.content;
-  el.append(meta, body);
-  return el;
-}
-
-function formatDateTime(dt) {
-  if (!dt) return '';
-  const d = new Date(dt);
-  const pad = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function startNoteReply(commentId, authorName) {
-  _noteReplyToId = commentId;
-  document.getElementById('noteComposeLabel').textContent = `↩ ${authorName}에게 답글`;
-  document.getElementById('noteColorPicker').style.display = 'none';
-  document.getElementById('noteCancelReply').style.display = '';
-  document.getElementById('noteModalTextarea').value = '';
-  document.getElementById('noteModalTextarea').focus();
-}
-
-function cancelNoteReply() {
-  _noteReplyToId = null;
-  document.getElementById('noteComposeLabel').textContent = '새 질문 등록';
-  document.getElementById('noteColorPicker').style.display = '';
-  document.getElementById('noteCancelReply').style.display = 'none';
-  document.getElementById('noteModalTextarea').value = '';
-}
-
-async function submitNoteComment() {
-  if (!_noteModalRowId) return;
-  const content = document.getElementById('noteModalTextarea').value.trim();
-  if (!content) { toast('내용을 입력하세요', 'error'); return; }
-  const body = {
-    scenario_id: currentScenarioId,
-    parent_id: _noteReplyToId || null,
-    content,
-    color: _noteReplyToId ? '' : _noteSelectedColor,
-  };
-  try {
-    const res = await fetch(`${API}/api/rows/${_noteModalRowId}/comments`, {
-      method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) { const d = await res.json(); toast(d.error || '등록 실패', 'error'); return; }
-    document.getElementById('noteModalTextarea').value = '';
-    cancelNoteReply();
-    // row 메모 버튼 상태 및 행 색상 갱신
-    if (!body.parent_id) {
-      const row = getRowById(_noteModalRowId);
-      if (row) { row.note = content; row.note_color = _noteSelectedColor; }
-      const btn = document.querySelector(`[data-note-btn="${_noteModalRowId}"]`);
-      if (btn) btn.classList.add('act-note-has');
-      applyNoteColorToRow(_noteModalRowId, content, _noteSelectedColor);
-    }
-    await loadNoteThread(_noteModalRowId);
-    // 스크롤 하단
-    const tl = document.getElementById('noteThreadList');
-    tl.scrollTop = tl.scrollHeight;
-  } catch (_) { toast('오류가 발생했습니다', 'error'); }
-}
-
-async function deleteNoteComment(commentId) {
-  if (!confirm('댓글을 삭제하시겠습니까?')) return;
-  const res = await fetch(`${API}/api/comments/${commentId}`, {
-    method: 'DELETE', credentials: 'include',
-  });
-  if (!res.ok) { const d = await res.json(); toast(d.error || '삭제 실패', 'error'); return; }
-  const d = await res.json();
-  if (d.is_root) {
-    const row = getRowById(d.row_id || _noteModalRowId);
-    if (row) { row.note = ''; row.note_color = ''; }
-    const btn = document.querySelector(`[data-note-btn="${d.row_id || _noteModalRowId}"]`);
-    if (btn) btn.classList.remove('act-note-has');
-    applyNoteColorToRow(d.row_id || _noteModalRowId, '', '');
-  }
-  await loadNoteThread(_noteModalRowId);
-}
-
-function selectNoteColor(color) {
-  _noteSelectedColor = color;
-  updateNoteColorUI(color);
-}
-
-function updateNoteColorUI(color) {
-  document.querySelectorAll('.note-color-btn').forEach(btn => {
-    btn.classList.toggle('note-color-active', btn.dataset.color === color);
-  });
-}
-
-function closeNoteModal(e) {
-  if (e && e.target !== document.getElementById('noteModal')) return;
-  document.getElementById('noteModal').classList.remove('active');
-  _noteModalRowId = null;
-  _noteReplyToId = null;
-}
-
-function applyNoteColorToRow(rowId, note, color) {
-  const tr = document.querySelector(`tr[data-id="${rowId}"]`);
-  if (!tr) return;
-  tr.classList.remove('row-has-note', ...Object.keys(NOTE_COLOR_BG).filter(c => c).map(c => `row-note-${c}`));
-  if (note) {
-    if (color && NOTE_COLOR_BG[color]) {
-      tr.classList.add(`row-note-${color}`);
-    } else {
-      tr.classList.add('row-has-note');
-    }
-  }
-}
-
-let _varModalRowId = null;
-
-function _parseVarSetting(str) {
-  if (!str) return [];
-  return str.split(/[\r\n,;]+/).map(p => p.trim()).filter(Boolean).map(p => {
-    const eq = p.indexOf('=');
-    return eq >= 0 ? { key: p.slice(0, eq).trim(), val: p.slice(eq + 1).trim() } : { key: p.trim(), val: '' };
-  });
-}
-
-function _renderVarKvList(pairs) {
-  const list = document.getElementById('varKvList');
-  list.innerHTML = '';
-  if (pairs.length === 0) { addVarRow(); return; }
-  pairs.forEach(({ key, val }) => _appendVarRow(key, val));
-}
-
-function _appendVarRow(key = '', val = '') {
-  const list = document.getElementById('varKvList');
-  const row = document.createElement('div');
-  row.className = 'var-kv-row';
-  row.innerHTML = `
-    <input class="kv-key" type="text" placeholder="변수명" value="${_esc(key)}">
-    <input class="kv-val" type="text" placeholder="값" value="${_esc(val)}">
-    <button class="btn-var-del" title="삭제" onclick="this.closest('.var-kv-row').remove()">✕</button>`;
-  list.appendChild(row);
-  row.querySelector('.kv-key').focus();
-}
-
-function _esc(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
-
-function addVarRow() { _appendVarRow(); }
-
-function showVarModal(rowId) {
-  _varModalRowId = rowId;
-  const row = rows.find(r => r.id === rowId);
-  _renderVarKvList(_parseVarSetting(row && row.variable_setting));
-  openModal('varModal');
-}
-
-function saveVarModal() {
-  if (_varModalRowId === null) return;
-  const pairs = [...document.querySelectorAll('#varKvList .var-kv-row')].map(row => {
-    const k = row.querySelector('.kv-key').value.trim();
-    const v = row.querySelector('.kv-val').value.trim();
-    return k ? (v !== '' ? `${k}=${v}` : k) : null;
-  }).filter(Boolean);
-  const value = pairs.join('\n');
-  updateRowField(_varModalRowId, 'variable_setting', value);
-  const td = document.querySelector(`[data-var-row-id="${_varModalRowId}"]`);
-  if (td) renderVarCell(td, value, _varModalRowId);
-  closeModal('varModal');
-  _varModalRowId = null;
-}
-
-/* ── Modal Helpers ──────────────────────────────────────────────────────────── */
-function openModal(id)  { document.getElementById(id).classList.add('active'); }
-function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-
-/* ── Condition Builder ──────────────────────────────────────────────────────── */
-
-// Extract all variable names from every row's variable_setting field
-function getScenarioVariables() {
-  const vars = new Set();
-  rows.forEach(r => {
-    if (!r.variable_setting) return;
-    r.variable_setting.split(/[\r\n,;]+/).forEach(part => {
-      const trimmed = part.trim();
-      if (!trimmed) return;
-      // Extract name: everything before the first = sign
-      const eqIdx = trimmed.indexOf('=');
-      const name = (eqIdx >= 0 ? trimmed.slice(0, eqIdx) : trimmed).trim();
-      // Accept any non-whitespace, non-empty string as a variable name
-      if (name && !/\s/.test(name) && name.length <= 60) vars.add(name);
-    });
-  });
-  return [...vars].sort();
-}
-
-// Find the row where a variable is declared (first occurrence in variable_setting)
-function findVarDeclarationRow(varName) {
-  for (const r of rows) {
-    if (!r.variable_setting) continue;
-    const found = r.variable_setting.split(/[\r\n,;]+/).some(part => {
-      const trimmed = part.trim();
-      if (!trimmed) return false;
-      const eqIdx = trimmed.indexOf('=');
-      const name = (eqIdx >= 0 ? trimmed.slice(0, eqIdx) : trimmed).trim();
-      return name === varName;
-    });
-    if (found) return r;
-  }
-  return null;
-}
-
-// Navigate to the row where a variable is declared
-function navigateToVarDeclaration(varName) {
-  const row = findVarDeclarationRow(varName);
-  if (!row) { toast(`'${varName}' 변수 선언 행을 찾을 수 없습니다`, 'error'); return; }
-
-  if (row.parent_id) {
-    const parentTr = document.querySelector(`tr[data-id="${row.parent_id}"]`);
-    if (parentTr && parentTr.classList.contains('row-collapsed')) toggleCollapse(row.parent_id);
-  }
-
-  const tr = document.querySelector(`tr[data-id="${row.id}"]`);
-  if (!tr) return;
-  tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  tr.classList.remove('row-highlight');
-  void tr.offsetWidth;
-  tr.classList.add('row-highlight');
-  setTimeout(() => tr.classList.remove('row-highlight'), 1900);
-
-  const varTd = tr.querySelector('.cell-var');
-  if (varTd) {
-    varTd.classList.add('var-cell-flash');
-    setTimeout(() => varTd.classList.remove('var-cell-flash'), 1900);
-  }
-  toast(`'${varName}' 선언 위치로 이동`, 'success');
-}
-
-// Parse "VAR OP VAL AND/OR VAR OP VAL ..." into [{var, op, val, connector?}]
-// Returns null when the string can't be parsed into structured rows.
-function parseConditionText(text) {
-  if (!text || !text.trim()) return [];
-
-  const parts      = [];
-  const connectors = [];
-  let   last       = 0;
-  let   match;
-
-  const src = text;
-  const re  = /\s+(AND|OR)\s+/gi;
-  while ((match = re.exec(src)) !== null) {
-    parts.push(src.slice(last, match.index).trim());
-    connectors.push(match[1].toUpperCase());
-    last = match.index + match[0].length;
-  }
-  parts.push(src.slice(last).trim());
-
-  // Matches: [FN(]varName[)] OP value
-  // e.g. "LEN(DNIS) >= 10"  or  "result = 1"
-  const EXPR_RE = /^\s*(LEN)\((\S+?)\)\s*(!=|>=|<=|=|>|<)\s*(.+?)\s*$|^\s*(\S+?)\s*(!=|>=|<=|=|>|<)\s*(.+?)\s*$/i;
-
-  const result = [];
-  for (let i = 0; i < parts.length; i++) {
-    const m = parts[i].match(EXPR_RE);
-    if (!m) return null;
-    if (m[1]) {
-      // function form: LEN(var) op val
-      result.push({ fn: m[1].toUpperCase(), var: m[2], op: m[3], val: m[4], connector: connectors[i] || null });
-    } else {
-      // plain form: var op val
-      result.push({ fn: '없음', var: m[5], op: m[6], val: m[7], connector: connectors[i] || null });
-    }
-  }
-  return result;
-}
-
-// Build condition string from structured rows
-function buildConditionString(condRows) {
-  if (!condRows.length) return '';
-  return condRows.map((r, i) => {
-    const subject = (r.fn && r.fn !== '없음') ? `${r.fn}(${r.var})` : r.var;
-    const expr = `${subject} ${r.op} ${r.val}`;
-    return i === 0 ? expr : `${condRows[i - 1].connector || 'AND'} ${expr}`;
-  }).join(' ');
-}
-
-// Render a single condition row inside the popup
-function renderCondBuilderRow(container, rowData, index) {
-  const vars = getScenarioVariables();
-
-  const rowWrap = document.createElement('div');
-  rowWrap.className = 'cond-row-wrap';
-  rowWrap.dataset.idx = index;
-
-  // ── connector (AND/OR) above row, except first ──
-  if (index > 0) {
-    const connRow = document.createElement('div');
-    connRow.className = 'cond-connector-row';
-    const connSel = document.createElement('select');
-    connSel.className = 'cond-conn-select';
-    ['AND', 'OR'].forEach(c => {
-      const o = document.createElement('option');
-      o.value = c; o.textContent = c;
-      if ((rowData.connector || 'AND') === c) o.selected = true;
-      connSel.appendChild(o);
-    });
-    // Store connector on the PREVIOUS row's data
-    connSel.addEventListener('change', () => {
-      const prevWrap = container.querySelector(`.cond-row-wrap[data-idx="${index - 1}"]`);
-      if (prevWrap) prevWrap._condConnector = connSel.value;
-    });
-    connRow.appendChild(connSel);
-    rowWrap.appendChild(connRow);
-    rowWrap._connSel = connSel;
-  }
-
-  // ── condition expression row ──
-  const condRow = document.createElement('div');
-  condRow.className = 'cond-row';
-
-  // Index badge
-  const numBadge = document.createElement('span');
-  numBadge.className = 'cond-row-num';
-  numBadge.textContent = index + 1;
-  condRow.appendChild(numBadge);
-
-  // Variable select
-  const varSel = document.createElement('select');
-  varSel.className = 'cond-var-select';
-  // Placeholder option
-  const ph = document.createElement('option');
-  ph.value = ''; ph.textContent = '변수 선택…';
-  varSel.appendChild(ph);
-  // Variable options
-  vars.forEach(v => {
-    const o = document.createElement('option');
-    o.value = v; o.textContent = v;
-    if (rowData.var === v) o.selected = true;
-    varSel.appendChild(o);
-  });
-  // Allow manual entry option
-  const manualOpt = document.createElement('option');
-  manualOpt.value = '__manual__'; manualOpt.textContent = '직접 입력…';
-  varSel.appendChild(manualOpt);
-
-  // If current var not in list, add it and select it
-  if (rowData.var && !vars.includes(rowData.var)) {
-    const o = document.createElement('option');
-    o.value = rowData.var; o.textContent = rowData.var;
-    o.selected = true;
-    varSel.insertBefore(o, manualOpt);
-  }
-
-  varSel.addEventListener('change', () => {
-    if (varSel.value === '__manual__') {
-      const name = prompt('변수명을 입력하세요 (예: result)');
-      if (name && name.trim()) {
-        const o = document.createElement('option');
-        o.value = name.trim(); o.textContent = name.trim();
-        o.selected = true;
-        varSel.insertBefore(o, manualOpt);
-        // refresh var chips to mark as used
-        refreshVarChips();
-      } else {
-        varSel.value = rowData.var || '';
-      }
-    }
-    refreshVarChips();
-  });
-  condRow.appendChild(varSel);
-  rowWrap._varSel = varSel;
-
-  // Function select (없음 / LEN)
-  const fnSel = document.createElement('select');
-  fnSel.className = 'cond-fn-select';
-  fnSel.title = '함수 적용';
-  COND_FUNS.forEach(fn => {
-    const o = document.createElement('option');
-    o.value = fn; o.textContent = fn === '없음' ? '함수없음' : fn + '()';
-    if ((rowData.fn || '없음') === fn) o.selected = true;
-    fnSel.appendChild(o);
-  });
-  fnSel.addEventListener('change', () => {
-    valInp.placeholder = fnSel.value === 'LEN' ? '자릿수' : '값';
-  });
-  condRow.appendChild(fnSel);
-  rowWrap._fnSel = fnSel;
-
-  // Operator select
-  const opSel = document.createElement('select');
-  opSel.className = 'cond-op-select';
-  COND_OPS.forEach(op => {
-    const o = document.createElement('option');
-    o.value = op; o.textContent = op;
-    if (rowData.op === op) o.selected = true;
-    opSel.appendChild(o);
-  });
-  condRow.appendChild(opSel);
-  rowWrap._opSel = opSel;
-
-  // Value input
-  const valInp = document.createElement('input');
-  valInp.className = 'cond-val-input';
-  valInp.type = 'text';
-  valInp.placeholder = (rowData.fn && rowData.fn === 'LEN') ? '자릿수' : '값';
-  valInp.value = rowData.val || '';
-  valInp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); applyCondBuilder(); }
-  });
-  condRow.appendChild(valInp);
-  rowWrap._valInp = valInp;
-
-  // Delete button
-  const delBtn = document.createElement('button');
-  delBtn.className = 'cond-del-btn';
-  delBtn.innerHTML = '✕';
-  delBtn.title = '조건 삭제';
-  delBtn.onclick = () => {
-    rowWrap.remove();
-    renumberCondRows();
-    refreshVarChips();
-  };
-  condRow.appendChild(delBtn);
-
-  rowWrap.appendChild(condRow);
-  rowWrap._condConnector = rowData.connector || 'AND'; // connector from THIS row to next
-  container.appendChild(rowWrap);
-  refreshVarChips();
-}
-
-function renumberCondRows() {
-  document.querySelectorAll('#condBuilderRows .cond-row-wrap').forEach((wrap, i) => {
-    wrap.dataset.idx = i;
-    const badge = wrap.querySelector('.cond-row-num');
-    if (badge) badge.textContent = i + 1;
-    // Show/hide connector row
-    const connRow = wrap.querySelector('.cond-connector-row');
-    if (connRow) connRow.style.display = i === 0 ? 'none' : '';
-  });
-}
-
-function refreshVarChips() {
-  const container = document.getElementById('condVarChips');
-  const vars = getScenarioVariables();
-  if (!vars.length) {
-    container.innerHTML = '<span class="cond-no-vars">변수셋팅 열에 변수를 먼저 등록해주세요</span>';
-    return;
-  }
-  const used = new Set(
-    [...document.querySelectorAll('#condBuilderRows .cond-var-select')]
-      .map(s => s.value).filter(v => v && v !== '__manual__')
-  );
-  container.innerHTML = '';
-  vars.forEach(v => {
-    const wrap = document.createElement('span');
-    wrap.className = 'cond-var-chip-wrap';
-
-    const chip = document.createElement('span');
-    chip.className = `cond-var-chip${used.has(v) ? ' chip-used' : ''}`;
-    chip.textContent = v;
-    chip.title = '클릭: 조건에 추가';
-    chip.onclick = () => { addCondBuilderRow(v); chip.classList.add('chip-used'); };
-
-    const navBtn = document.createElement('button');
-    navBtn.className = 'cond-var-nav-btn';
-    navBtn.innerHTML = '↗';
-    navBtn.title = `'${v}' 선언 위치로 이동`;
-    navBtn.onclick = (e) => { e.stopPropagation(); navigateToVarDeclaration(v); };
-
-    wrap.appendChild(chip);
-    wrap.appendChild(navBtn);
-    container.appendChild(wrap);
-  });
-}
-
-function addCondBuilderRow(varName = '', op = '=', val = '', connector = 'AND') {
-  const container = document.getElementById('condBuilderRows');
-  const index = container.querySelectorAll('.cond-row-wrap').length;
-  renderCondBuilderRow(container, { var: varName, op, val, connector }, index);
-}
-
-// Collect all condition rows from the builder UI
-function collectCondBuilderRows() {
-  const wraps = [...document.querySelectorAll('#condBuilderRows .cond-row-wrap')];
-  return wraps.map((wrap, i) => {
-    const connSel = wrap.querySelector('.cond-conn-select');
-    // connector is stored on previous wrap going to this one
-    const prevWrap = wraps[i - 1];
-    const connector = prevWrap
-      ? (prevWrap.querySelector('.cond-conn-select') ? prevWrap.querySelector('.cond-conn-select').value : prevWrap._condConnector || 'AND')
-      : null;
-    return {
-      fn:        wrap._fnSel?.value  || '없음',
-      var:       wrap._varSel?.value || '',
-      op:        wrap._opSel?.value  || '=',
-      val:       wrap._valInp?.value || '',
-      connector,
-    };
-  });
-}
-
-// Open the condition builder popup anchored near the trigger button
-function openCondBuilder(rowId, cellEl, anchorEl) {
-  condBuilder.rowId  = rowId;
-  condBuilder.cellEl = cellEl;
-
-  const popup    = document.getElementById('condPopup');
-  const backdrop = document.getElementById('condPopupBackdrop');
-  const container = document.getElementById('condBuilderRows');
-  container.innerHTML = '';
-
-  // Populate variable chips
-  refreshVarChips();
-
-  // Pre-populate from existing condition text
-  const existingText = cellEl.textContent.trim();
-  const parsed = parseConditionText(existingText);
-
-  if (parsed && parsed.length > 0) {
-    parsed.forEach((r, i) => renderCondBuilderRow(container, r, i));
-  }
-  // else: leave empty (user can add rows or type in raw textarea)
-
-  // Sync raw textarea with existing text
-  document.getElementById('condRawInput').value = existingText;
-
-  // Position popup
-  const rect = anchorEl.getBoundingClientRect();
-  const popupW = 420;
-  let left = rect.left;
-  let top  = rect.bottom + 6;
-  if (left + popupW > window.innerWidth - 10) left = window.innerWidth - popupW - 10;
-  if (top + 400 > window.innerHeight) top = rect.top - 420;
-  popup.style.left = `${Math.max(10, left)}px`;
-  popup.style.top  = `${Math.max(10, top)}px`;
-
-  popup.classList.add('active');
-  backdrop.classList.add('active');
-
-  // Focus first value input if rows exist
-  const firstVal = container.querySelector('.cond-val-input');
-  if (firstVal) firstVal.focus();
-  else document.getElementById('condRawInput').focus();
-}
-
-function closeCondBuilder() {
-  document.getElementById('condPopup').classList.remove('active');
-  document.getElementById('condPopupBackdrop').classList.remove('active');
-  condBuilder.rowId  = null;
-  condBuilder.cellEl = null;
-}
-
-function applyCondBuilder() {
-  if (!condBuilder.cellEl) { closeCondBuilder(); return; }
-
-  // Prefer builder rows if any are filled; fall back to raw textarea
-  const builderRows = collectCondBuilderRows().filter(r => r.var && r.val);
-  let condText;
-
-  if (builderRows.length > 0) {
-    condText = buildConditionString(builderRows);
-  } else {
-    condText = document.getElementById('condRawInput').value.trim();
-  }
-
-  // Update the contenteditable cell and internal state
-  condBuilder.cellEl.textContent = condText;
-  updateRowField(condBuilder.rowId, 'condition', condText);
-
-  // Re-render the cell preview tags
-  renderCondCellPreview(condBuilder.cellEl, condText);
-
-  closeCondBuilder();
-  toast('조건분기가 설정되었습니다', 'success');
-}
-
-// Render condition text as colored tags inside the cell display
-// tdEl can be the <td> element or the contenteditable div (legacy calls)
-function renderCondCellPreview(tdEl, text) {
-  // Support being called with either the td or the contenteditable div
-  const td = tdEl.tagName === 'TD' ? tdEl : tdEl.closest('td');
-  const preview = td?.querySelector('.cond-preview');
-  if (!preview) return;
-  preview.innerHTML = '';
-  if (!text) return;
-  const parsed = parseConditionText(text);
-  if (!parsed) {
-    const tag = document.createElement('span');
-    tag.className = 'cond-tag cond-tag-nav';
-    tag.textContent = text;
-    tag.title = '클릭: 변수 선언 위치로 이동';
-    tag.onclick = (e) => { e.stopPropagation(); navigateToVarDeclaration(text.split(/\s/)[0]); };
-    preview.appendChild(tag);
-    return;
-  }
-  parsed.forEach((r, i) => {
-    if (i > 0) {
-      const conn = document.createElement('span');
-      conn.className = 'cond-connector-tag';
-      conn.textContent = parsed[i - 1].connector || 'AND';
-      preview.appendChild(conn);
-    }
-    const tag = document.createElement('span');
-    tag.className = 'cond-tag cond-tag-nav';
-    const subject = (r.fn && r.fn !== '없음') ? `${r.fn}(${r.var})` : r.var;
-    tag.textContent = `${subject} ${r.op} ${r.val}`;
-    tag.title = `'${r.var}' 선언 위치로 이동`;
-    tag.onclick = (e) => { e.stopPropagation(); navigateToVarDeclaration(r.var); };
-    preview.appendChild(tag);
-  });
-}
-
-/* ── WAV 파일 관리 ─────────────────────────────────────────────────────────── */
-let wavFileCache = [];
-
-function showWavManager() {
-  document.getElementById('wavManagerOverlay').style.display = 'flex';
-  loadWavFiles();
-}
-function hideWavManager() {
-  document.getElementById('wavManagerOverlay').style.display = 'none';
-}
-
-async function loadWavFiles() {
-  try {
-    const res = await fetch(`${API}/api/wav-files`);
-    wavFileCache = await res.json();
-    renderWavTable(wavFileCache);
-  } catch (e) { toast('WAV 파일 로드 실패: ' + e.message, 'error'); }
-}
-
-function renderWavTable(files) {
-  const tbody = document.getElementById('wavTableBody');
-  const countEl = document.getElementById('wavCount');
-  tbody.innerHTML = '';
-  countEl.textContent = `${files.length}개`;
-  files.forEach(f => tbody.appendChild(buildWavRow(f)));
-}
-
-function buildWavRow(f) {
-  const tr = document.createElement('tr');
-  tr.dataset.wavId = f.id;
-
-  function cell(content, cls) {
-    const td = document.createElement('td');
-    if (cls) td.className = cls;
-    if (typeof content === 'string') td.textContent = content;
-    else td.appendChild(content);
-    return td;
-  }
-
-  function editableCell(value, field, cls) {
-    const td = document.createElement('td');
-    if (cls) td.className = cls;
-    const div = document.createElement('div');
-    div.className = 'cell-text placeholder';
-    div.contentEditable = true;
-    div.textContent = value || '';
-    div.dataset.placeholder = field === 'filename' ? 'filename.wav' : field === 'version' ? 'v1.0' : '멘트 입력...';
-    div.addEventListener('blur', () => wavUpdateField(f.id, field, div.textContent.trim()));
-    td.appendChild(div);
-    return td;
-  }
-
-  const orderInput = document.createElement('input');
-  orderInput.type = 'number';
-  orderInput.className = 'wav-order-input';
-  orderInput.value = f.sort_order;
-  orderInput.addEventListener('change', () => wavUpdateField(f.id, 'sort_order', parseInt(orderInput.value) || 0));
-
-  const delBtn = document.createElement('button');
-  delBtn.className = 'act-btn act-del';
-  delBtn.title = '삭제';
-  delBtn.innerHTML = '🗑';
-  delBtn.onclick = () => wavDeleteRow(f.id, tr);
-
-  const updatedAt = f.updated_at ? new Date(f.updated_at).toLocaleString('ko-KR', { year:'2-digit', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
-
-  tr.append(
-    cell(orderInput),
-    editableCell(f.filename, 'filename'),
-    editableCell(f.ment, 'ment'),
-    editableCell(f.version, 'version'),
-    cell(updatedAt),
-    cell(delBtn)
-  );
-  return tr;
-}
-
-async function wavUpdateField(id, field, value) {
-  const f = wavFileCache.find(x => x.id === id);
-  if (!f) return;
-  f[field] = value;
-  try {
-    await fetch(`${API}/api/wav-files/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: f.filename, ment: f.ment, version: f.version, sort_order: f.sort_order }),
-    });
-  } catch (e) { toast('저장 실패: ' + e.message, 'error'); }
-}
-
-async function wavAddRow() {
-  try {
-    const maxOrder = wavFileCache.length ? Math.max(...wavFileCache.map(f => f.sort_order || 0)) + 1 : 1;
-    const res = await fetch(`${API}/api/wav-files`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: 'new_file.wav', ment: '', version: '', sort_order: maxOrder }),
-    });
-    const newFile = await res.json();
-    wavFileCache.push(newFile);
-    const tbody = document.getElementById('wavTableBody');
-    tbody.appendChild(buildWavRow(newFile));
-    document.getElementById('wavCount').textContent = `${wavFileCache.length}개`;
-    // focus the filename cell of new row
-    const lastRow = tbody.lastElementChild;
-    lastRow?.querySelectorAll('[contenteditable]')[0]?.focus();
-  } catch (e) { toast('추가 실패: ' + e.message, 'error'); }
-}
-
-async function wavDeleteRow(id, tr) {
-  if (!confirm('이 WAV 파일을 삭제하시겠습니까?')) return;
-  try {
-    await fetch(`${API}/api/wav-files/${id}`, { method: 'DELETE' });
-    wavFileCache = wavFileCache.filter(f => f.id !== id);
-    tr.remove();
-    document.getElementById('wavCount').textContent = `${wavFileCache.length}개`;
-  } catch (e) { toast('삭제 실패: ' + e.message, 'error'); }
-}
-
-async function wavImportExcel(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async e => {
-    const b64 = e.target.result.split(',')[1];
-    try {
-      const parseRes = await fetch(`${API}/api/wav-files/import-excel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: b64 }),
-      });
-      const { rows, count, error } = await parseRes.json();
-      if (error) { toast('파싱 오류: ' + error, 'error'); return; }
-      if (!confirm(`${count}개 파일을 가져옵니다. 기존 데이터가 모두 교체됩니다. 계속하시겠습니까?`)) return;
-      const bulkRes = await fetch(`${API}/api/wav-files/bulk`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows }),
-      });
-      const result = await bulkRes.json();
-      if (result.error) { toast('저장 오류: ' + result.error, 'error'); return; }
-      toast(`${result.count}개 WAV 파일이 업데이트되었습니다`, 'success');
-      loadWavFiles();
-    } catch (err) { toast('오류: ' + err.message, 'error'); }
-    event.target.value = '';
-  };
-  reader.readAsDataURL(file);
-}
+  const collapsed = parentTr.classList.

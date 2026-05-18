@@ -499,6 +499,7 @@ body {
 .scenario-table thead th:last-child { border-right: none; }
 
 /* Column widths — for sidebar layout (main panel ~1050px at 1280px) */
+.col-major-category { width: 120px; }
 .col-step      { width: 76px; }
 .col-stepname  { width: 120px; }
 .col-condition { width: 200px; }
@@ -613,6 +614,11 @@ tr.row-sub + tr:not(.row-sub) ~ tr.row-sub:last-child td.cell-step::before {
   border-right: 1px solid var(--gray-200);
 }
 .scenario-table tbody td:last-child { border-right: none; }
+
+/* ── Major Category Column (대분류) ────────────────────── */
+.cell-major-category {
+  background: #fafbff;
+}
 
 /* ── Step Name Column (기능/단계명) ────────────────────── */
 td.cell-stepname {
